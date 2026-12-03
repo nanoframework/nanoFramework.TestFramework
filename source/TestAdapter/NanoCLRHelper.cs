@@ -140,7 +140,7 @@ namespace nanoFramework.TestAdapter
             }
             else if (!string.IsNullOrEmpty(clrVersion))
             {
-                arguments += $" --version {clrVersion}";
+                arguments += $" --clrversion {clrVersion}";
             }
 
             using (CancellationTokenSource cts = new CancellationTokenSource(TimeSpan.FromMinutes(1)))
