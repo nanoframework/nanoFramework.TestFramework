@@ -25,7 +25,7 @@ namespace nanoFramework.TestAdapter
         {
             try
             {
-                if (!NanoClrIsInstalled && !InstallNanoClr(settings.UsePreviewNanoClr, logger))
+                if (!InstallNanoClr(settings.UsePreviewNanoClr, logger))
                 {
                     return false;
                 }
@@ -43,6 +43,8 @@ namespace nanoFramework.TestAdapter
         public static bool InstallNanoClr(bool usePreview, LogMessenger logger)
         {
             logger.LogMessage("Install/update nanoclr tool", Settings.LoggingLevel.Verbose);
+
+            NanoClrIsInstalled = false;
 
             string installedVersion = GetInstalledNanoClrVersion();
 
