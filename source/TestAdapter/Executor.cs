@@ -176,9 +176,7 @@ namespace nanoFramework.TestAdapter
                         $"Test group is '{source}'",
                         Settings.LogLevel.Information);
 
-                    List<string> knownTests = TestDiscoverer.ComposeTestCases(source)
-                        .Select(t => t.FullyQualifiedName)
-                        .ToList();
+                    List<TestCase> knownTests = TestDiscoverer.ComposeTestCases(source);
 
                     foreach (TestCase test in groups)
                     {
@@ -187,19 +185,42 @@ namespace nanoFramework.TestAdapter
 
                     List<TestResult> results;
 
-                    if (_settings.IsRealHardware)
+                    try
                     {
-                        // we are connecting to a real device
-                        results = new DeviceRunner(_settings, _logger, _testSessionTimeout)
-                            .RunAsync(groups, knownTests)
-                            .GetAwaiter().GetResult();
+                        if (_settings.IsRealHardware)
+                        {
+                            // we are connecting to a real device
+                            results = new DeviceRunner(_settings, _logger, _testSessionTimeout)
+                                .RunAsync(groups, knownTests)
+                                .GetAwaiter().GetResult();
+                        }
+                        else
+                        {
+                            // we are connecting to nanoCLR CLI
+                            results = new EmulatorRunner(_settings, _logger, _testSessionTimeout)
+                                .RunAsync(groups, knownTests, cancellationToken)
+                                .GetAwaiter().GetResult();
+                        }
                     }
-                    else
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                     {
-                        // we are connecting to nanoCLR CLI
-                        results = new EmulatorRunner(_settings, _logger, _testSessionTimeout)
-                            .RunAsync(groups, knownTests, cancellationToken)
-                            .GetAwaiter().GetResult();
+                        // the tests that were started don't have a result
+                        foreach (TestCase test in groups)
+                        {
+                            frameworkHandle.RecordEnd(test, TestOutcome.None);
+                        }
+
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogPanicMessage($"Exception raised in the process: {ex}");
+
+                        results = groups.Select(test => new TestResult(test)
+                        {
+                            Outcome = TestOutcome.Failed,
+                            ErrorMessage = $"The test run failed: {ex.Message}"
+                        }).ToList();
                     }
 
                     foreach (TestResult result in results)

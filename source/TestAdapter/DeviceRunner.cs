@@ -47,7 +47,7 @@ namespace nanoFramework.TestAdapter
 
         public async Task<List<TestResult>> RunAsync(
             List<TestCase> tests,
-            ICollection<string> knownTests)
+            ICollection<TestCase> knownTests)
         {
             _logger.LogMessage(
                 "Setting up test runner in *** CONNECTED DEVICE ***",

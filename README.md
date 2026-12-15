@@ -74,7 +74,7 @@ The package makes the project a test project, in the same way `Microsoft.NET.Tes
 
 ### Running and filtering
 
-To run some of the tests only use a filter, for example `dotnet test --filter "FullyQualifiedName~MyNamespace.MyTestClass"`. The name of a test is `Namespace.Class.Method.Index`.
+To report some of the tests only use a filter, for example `dotnet test --filter "FullyQualifiedName~MyNamespace.MyTestClass"`. The name of a test is `Namespace.Class.Method.Index`. The test runner always executes all the tests of the assembly: the filter selects the results that are reported, the tests that it leaves out still run.
 
 In Visual Studio the tests are discovered once the project is built, and run from Test Explorer:
 

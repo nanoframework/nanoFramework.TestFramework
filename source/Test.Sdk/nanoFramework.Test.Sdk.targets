@@ -33,14 +33,15 @@
     <_NanoSdkRoot>$(NetCoreRoot)</_NanoSdkRoot>
     <_NanoSdkRoot Condition="'$(_NanoSdkRoot)' == '' and '$(DOTNET_HOST_PATH)' != ''">$([System.IO.Path]::GetDirectoryName('$(DOTNET_HOST_PATH)'))</_NanoSdkRoot>
     <NanoTestHostDirectory Condition="'$(NanoTestHostDirectory)' == ''">$([MSBuild]::NormalizeDirectory('$(_NanoSdkRoot)', 'sdk', '$(NETCoreSdkVersion)'))</NanoTestHostDirectory>
+    <_NanoTestHostDirectory>$([MSBuild]::NormalizeDirectory('$(NanoTestHostDirectory)'))</_NanoTestHostDirectory>
     <NanoTestHostAssemblies Condition="'$(NanoTestHostAssemblies)' == ''">testhost.dll;Microsoft.TestPlatform.CommunicationUtilities.dll;Microsoft.TestPlatform.CoreUtilities.dll;Microsoft.TestPlatform.CrossPlatEngine.dll;Microsoft.TestPlatform.PlatformAbstractions.dll;Microsoft.TestPlatform.Utilities.dll;Microsoft.VisualStudio.TestPlatform.Common.dll;Microsoft.VisualStudio.TestPlatform.ObjectModel.dll;Newtonsoft.Json.dll</NanoTestHostAssemblies>
   </PropertyGroup>
 
   <Target Name="_NanoTestGenerateHostFiles" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(IsTestProject)' == 'true'">
-    <Error Condition="!Exists('$(NanoTestHostDirectory)testhost.dll')" Code="NFTEST002" Text="Can't find the test host in '$(NanoTestHostDirectory)'. Set NanoTestHostDirectory to the folder of the .NET SDK with testhost.dll." />
+    <Error Condition="!Exists('$(_NanoTestHostDirectory)testhost.dll')" Code="NFTEST002" Text="Can't find the test host in '$(_NanoTestHostDirectory)'. Set NanoTestHostDirectory to the folder of the .NET SDK with testhost.dll." />
 
     <PropertyGroup>
-      <_NanoHostDirUri>$(NanoTestHostDirectory.Replace('\', '/').TrimEnd('/'))</_NanoHostDirUri>
+      <_NanoHostDirUri>$(_NanoTestHostDirectory.Replace('\', '/').TrimEnd('/'))</_NanoHostDirUri>
       <_NanoHostFileBase>$(TargetDir)$(TargetName)</_NanoHostFileBase>
     </PropertyGroup>
 
@@ -59,7 +60,7 @@
 
     <Delete Files="$(_NanoHostFileBase).runtimeconfig.dev.json" />
 
-    <Copy SourceFiles="$(NanoTestHostDirectory)testhost.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(_NanoTestHostDirectory)testhost.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
 
     <ItemGroup>
       <FileWrites Include="$(OutDir)testhost.dll;$(_NanoHostFileBase).deps.json;$(_NanoHostFileBase).runtimeconfig.json" />

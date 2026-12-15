@@ -41,7 +41,7 @@
     <None Include="..\..\assets\nf-logo.png" Pack="true" PackagePath="images\" Visible="false" />
   </ItemGroup>
 
-  <Target Name="_NanoTestFrameworkPackageContent" BeforeTargets="_GetPackageFiles;GenerateNuspec" DependsOnTargets="Build">
+  <Target Name="_NanoTestFrameworkPackageContent" BeforeTargets="_GetPackageFiles;GenerateNuspec">
     <ItemGroup>
       <_NanoLibFile Include="$(OutDir)nanoFramework.TestFramework.*" />
       <_PackageFiles Include="@(_NanoLibFile)" PackagePath="lib\netnano1.0\" BuildAction="None" />

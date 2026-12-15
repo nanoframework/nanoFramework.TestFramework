@@ -46,7 +46,7 @@
     <None Include="..\..\assets\nf-logo.png" Pack="true" PackagePath="images\" Visible="false" />
   </ItemGroup>
 
-  <Target Name="_NanoTestSdkPackageContent" BeforeTargets="_GetPackageFiles;GenerateNuspec" DependsOnTargets="Build">
+  <Target Name="_NanoTestSdkPackageContent" BeforeTargets="_GetPackageFiles;GenerateNuspec">
     <PropertyGroup>
       <_AdapterOutput>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', 'TestAdapter', 'bin', '$(Configuration)', 'net10.0'))</_AdapterOutput>
     </PropertyGroup>

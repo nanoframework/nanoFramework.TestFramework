@@ -118,53 +118,55 @@ namespace nanoFramework.TestAdapter
         {
             List<TestCase> collectionOfTestCases = new List<TestCase>();
 
-            var resolver = new DefaultAssemblyResolver();
-            resolver.AddSearchDirectory(Path.GetDirectoryName(Path.GetFullPath(sourceFile)));
-
-            ModuleDefinition module = ReadModule(sourceFile, resolver, true) ?? ReadModule(sourceFile, resolver, false);
-
-            if (module == null)
+            using (var resolver = new DefaultAssemblyResolver())
             {
-                return collectionOfTestCases;
-            }
+                resolver.AddSearchDirectory(Path.GetDirectoryName(Path.GetFullPath(sourceFile)));
 
-            using (module)
-            {
-                if (!module.AssemblyReferences.Any(r => r.Name == TestFrameworkAssemblyName))
+                ModuleDefinition module = ReadModule(sourceFile, resolver, true) ?? ReadModule(sourceFile, resolver, false);
+
+                if (module == null)
                 {
                     return collectionOfTestCases;
                 }
 
-                foreach (TypeDefinition type in module.GetTypes())
+                using (module)
                 {
-                    if (!IsTestClass(type))
+                    if (!module.AssemblyReferences.Any(r => r.Name == TestFrameworkAssemblyName))
                     {
-                        continue;
+                        return collectionOfTestCases;
                     }
 
-                    foreach (MethodDefinition method in GetPublicMethods(type))
+                    foreach (TypeDefinition type in module.GetTypes())
                     {
-                        List<CustomAttribute> testAttributes = GetTestAttributes(method);
-
-                        for (int i = 0; i < testAttributes.Count; i++)
+                        if (!IsTestClass(type))
                         {
-                            CustomAttribute attribute = testAttributes[i];
+                            continue;
+                        }
 
-                            string className = GetClassName(type);
+                        foreach (MethodDefinition method in GetPublicMethods(type))
+                        {
+                            List<CustomAttribute> testAttributes = GetTestAttributes(method);
 
-                            var testCase = new TestCase(
-                                $"{className}.{method.Name}.{i}",
-                                new Uri(TestsConstants.NanoExecutor),
-                                sourceFile)
+                            for (int i = 0; i < testAttributes.Count; i++)
                             {
-                                DisplayName = GetDisplayName(method, attribute)
-                            };
+                                CustomAttribute attribute = testAttributes[i];
 
-                            testCase.Traits.Add(new Trait("Type", attribute.AttributeType.Name.Replace("Attribute", "")));
+                                string className = GetClassName(type);
 
-                            SetCodeLocation(testCase, method);
+                                var testCase = new TestCase(
+                                    $"{className}.{method.Name}.{i}",
+                                    new Uri(TestsConstants.NanoExecutor),
+                                    sourceFile)
+                                {
+                                    DisplayName = GetDisplayName(method, attribute)
+                                };
 
-                            collectionOfTestCases.Add(testCase);
+                                testCase.Traits.Add(new Trait("Type", attribute.AttributeType.Name.Replace("Attribute", "")));
+
+                                SetCodeLocation(testCase, method);
+
+                                collectionOfTestCases.Add(testCase);
+                            }
                         }
                     }
                 }

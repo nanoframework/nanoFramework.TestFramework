@@ -39,7 +39,7 @@ namespace nanoFramework.TestAdapter
 
         public async Task<List<TestResult>> RunAsync(
             List<TestCase> tests,
-            ICollection<string> knownTests,
+            ICollection<TestCase> knownTests,
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -87,7 +87,7 @@ namespace nanoFramework.TestAdapter
 
                 if (File.Exists(clrPath))
                 {
-                    clrPath = Path.GetDirectoryName(clrPath);
+                    clrPath = Path.GetDirectoryName(Path.GetFullPath(clrPath));
                 }
 
                 arguments.Append($" --clrpath \"{clrPath}\"");

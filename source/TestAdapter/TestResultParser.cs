@@ -50,11 +50,11 @@ namespace nanoFramework.TestAdapter
         /// </summary>
         /// <param name="rawOutput">Output of the runner.</param>
         /// <param name="results">Results for the tests that were selected.</param>
-        /// <param name="knownTests">Names of all the tests in the assembly. A result for a test that is not in <paramref name="results"/>, but is here, is ignored. Others are reported as errors. Can be <see langword="null"/>.</param>
+        /// <param name="knownTests">All the tests in the assembly. A result for a test that is not in <paramref name="results"/>, but is here, is ignored, except for a skipped Setup, which skips the selected tests of its class. Others are reported as errors. Can be <see langword="null"/>.</param>
         public void Parse(
             string rawOutput,
             List<TestResult> results,
-            ICollection<string> knownTests)
+            ICollection<TestCase> knownTests)
         {
             var outputStrings = Regex.Replace(
                 rawOutput,
@@ -120,9 +120,16 @@ namespace nanoFramework.TestAdapter
 
                     if (testResult is null)
                     {
-                        if (knownTests != null && knownTests.Contains(method))
+                        TestCase knownTest = knownTests?.FirstOrDefault(t => t.FullyQualifiedName == method);
+
+                        if (knownTest != null)
                         {
                             _logger.LogMessage($"Skipping result of test {method}, it wasn't selected", Settings.LogLevel.Debug);
+
+                            if (line.StartsWith($"{TestSkipped},"))
+                            {
+                                SkipClassTests(knownTest, results, resultDataSet[2]);
+                            }
                         }
                         else
                         {
@@ -175,33 +182,7 @@ namespace nanoFramework.TestAdapter
                         TestResultMessage.StandardErrorCategory,
                         testOutput.ToString()));
 
-                    // If this is a Steup Test, set all the other tests from the class to skipped as well
-                    Trait trait = testResult.TestCase.Traits.FirstOrDefault();
-
-                    if (trait != null)
-                    {
-                        if (trait.Value == "Setup" && trait.Name == "Type")
-                        {
-                            string setupName = testResult.TestCase.FullyQualifiedName;
-                            string methodName = setupName.Substring(0, setupName.LastIndexOf('.'));
-                            string classPrefix = methodName.Substring(0, methodName.LastIndexOf('.') + 1);
-
-                            foreach (TestResult testToSkip in results)
-                            {
-                                string testName = testToSkip.TestCase.FullyQualifiedName;
-
-                                if (testToSkip == testResult
-                                    || !testName.StartsWith(classPrefix, StringComparison.Ordinal)
-                                    || testName.Substring(classPrefix.Length).Split('.').Length != 2)
-                                {
-                                    continue;
-                                }
-
-                                testToSkip.Outcome = TestOutcome.Skipped;
-                                testToSkip.ErrorMessage = $"Setup method '{testResult.TestCase.DisplayName}' has been skipped.";
-                            }
-                        }
-                    }
+                    SkipClassTests(testResult.TestCase, results, resultDataSet[2], testResult);
 
                     // reset test output
                     testOutput = new StringBuilder();
@@ -246,6 +227,40 @@ namespace nanoFramework.TestAdapter
                 }
 
                 return markerIndex;
+            }
+        }
+
+        // If this is a Setup test, set all the other tests from the class to skipped as well
+        private static void SkipClassTests(
+            TestCase setup,
+            List<TestResult> results,
+            string reason,
+            TestResult setupResult = null)
+        {
+            Trait trait = setup.Traits.FirstOrDefault();
+
+            if (trait == null || trait.Value != "Setup" || trait.Name != "Type")
+            {
+                return;
+            }
+
+            string setupName = setup.FullyQualifiedName;
+            string methodName = setupName.Substring(0, setupName.LastIndexOf('.'));
+            string classPrefix = methodName.Substring(0, methodName.LastIndexOf('.') + 1);
+
+            foreach (TestResult testToSkip in results)
+            {
+                string testName = testToSkip.TestCase.FullyQualifiedName;
+
+                if (testToSkip == setupResult
+                    || !testName.StartsWith(classPrefix, StringComparison.Ordinal)
+                    || testName.Substring(classPrefix.Length).Split('.').Length != 2)
+                {
+                    continue;
+                }
+
+                testToSkip.Outcome = TestOutcome.Skipped;
+                testToSkip.ErrorMessage = $"Setup method '{setup.DisplayName}' has been skipped.";
             }
         }
     }
