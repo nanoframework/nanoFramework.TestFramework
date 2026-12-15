@@ -1,10 +1,10 @@
-﻿[![.NET nanoFramework, supported by the .NET Foundation](https://raw.githubusercontent.com/nanoframework/Home/main/resources/readme/nf-readme-header.png)](https://nanoframework.net/?ref=readme)
+[![.NET nanoFramework, supported by the .NET Foundation](https://raw.githubusercontent.com/nanoframework/Home/main/resources/readme/nf-readme-header.png)](https://nanoframework.net/?ref=readme)
 
 # nanoFramework.Test.Sdk
 
 Write unit tests for .NET nanoFramework in C#, and run them with `dotnet test`, `vstest.console` or Visual Studio Test Explorer, on the nanoCLR emulator or on a real device.
 
-[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project={{SonarProject}}&metric=alert_status)](https://sonarcloud.io/dashboard?id={{SonarProject}}) [![Reliability](https://sonarcloud.io/api/project_badges/measure?project={{SonarProject}}&metric=reliability_rating)](https://sonarcloud.io/dashboard?id={{SonarProject}}) [![NuGet downloads](https://img.shields.io/nuget/dt/nanoFramework.Test.Sdk?label=downloads)](https://www.nuget.org/packages/nanoFramework.Test.Sdk/) [![Discord](https://img.shields.io/discord/478725473862549535?logo=discord&logoColor=white&label=discord&color=7289DA)](https://discord.gg/gCyBu8T)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=nanoframework_testframework&metric=alert_status)](https://sonarcloud.io/dashboard?id=nanoframework_testframework) [![Reliability](https://sonarcloud.io/api/project_badges/measure?project=nanoframework_testframework&metric=reliability_rating)](https://sonarcloud.io/dashboard?id=nanoframework_testframework) [![NuGet downloads](https://img.shields.io/nuget/dt/nanoFramework.Test.Sdk?label=downloads)](https://www.nuget.org/packages/nanoFramework.Test.Sdk/) [![Discord](https://img.shields.io/discord/478725473862549535?logo=discord&logoColor=white&label=discord&color=7289DA)](https://discord.gg/gCyBu8T)
 
 **[Documentation](https://docs.nanoframework.net/)** · [Report an issue](https://github.com/nanoframework/Home/issues/new/choose)
 
