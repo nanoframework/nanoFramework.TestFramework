@@ -7,7 +7,7 @@ parameters:
     default: Release
 
 steps:
-- script: dotnet test poc/NFUnitTest/NFUnitTest.csproj -c ${{ parameters.configuration }} --logger "trx;LogFileName=poc-tests.trx" --results-directory $(Agent.TempDirectory)/test-results
+- script: dotnet test poc/NFUnitTest/NFUnitTest.csproj -c ${{ parameters.configuration }} --logger "console;verbosity=detailed" --logger "trx;LogFileName=poc-tests.trx" --results-directory $(Agent.TempDirectory)/test-results
   displayName: Run tests of the PoC project
   condition: succeeded()
 
