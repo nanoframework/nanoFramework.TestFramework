@@ -215,6 +215,11 @@ stages:
     pool:
       vmImage: $(vmImage)
 
+    variables:
+      # UseDotNet installs into the tool cache, where the nanoclr tool can only find the runtime through DOTNET_ROOT
+      - name: DOTNET_ROOT
+        value: $(Agent.ToolsDirectory)/dotnet
+
     steps:
     - checkout: self
       submodules: true
