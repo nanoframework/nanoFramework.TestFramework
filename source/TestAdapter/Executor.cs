@@ -135,7 +135,7 @@ namespace nanoFramework.TestAdapter
                 }
                 catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
                 {
-                    _logger?.LogMessage("Test run canceled.", Settings.LoggingLevel.Detailed);
+                    _logger?.LogMessage("Test run canceled.", Settings.LogLevel.Information);
                 }
                 catch (Exception ex)
                 {
@@ -165,7 +165,7 @@ namespace nanoFramework.TestAdapter
 
                 _logger.LogMessage(
                     "Test sources enumerated",
-                    Settings.LoggingLevel.Verbose);
+                    Settings.LogLevel.Debug);
 
                 foreach (string source in selectedTests.Select(m => m.Source).Distinct())
                 {
@@ -174,7 +174,7 @@ namespace nanoFramework.TestAdapter
 
                     _logger.LogMessage(
                         $"Test group is '{source}'",
-                        Settings.LoggingLevel.Detailed);
+                        Settings.LogLevel.Information);
 
                     List<string> knownTests = TestDiscoverer.ComposeTestCases(source)
                         .Select(t => t.FullyQualifiedName)
@@ -249,19 +249,19 @@ namespace nanoFramework.TestAdapter
 
             _logger.LogMessage(
                 "Getting ready to run tests...",
-                Settings.LoggingLevel.Detailed);
+                Settings.LogLevel.Information);
 
             if (settingsProvider != null)
             {
                 _logger.LogMessage(
                     "Settings parsed",
-                    Settings.LoggingLevel.Verbose);
+                    Settings.LogLevel.Debug);
             }
             else
             {
                 _logger.LogMessage(
                     "No settings for nanoFramework adapter",
-                    Settings.LoggingLevel.Verbose);
+                    Settings.LogLevel.Debug);
             }
         }
     }

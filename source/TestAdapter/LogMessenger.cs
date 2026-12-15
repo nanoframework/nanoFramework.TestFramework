@@ -55,7 +55,7 @@ namespace nanoFramework.TestAdapter
         {
             LogMessage(
                 message,
-                Settings.LoggingLevel.Error,
+                Settings.LogLevel.Error,
                 true);
         }
 
@@ -67,28 +67,45 @@ namespace nanoFramework.TestAdapter
         /// <param name="panicMessage">Is it a panic message</param>
         public void LogMessage(
             string message,
-            Settings.LoggingLevel logLevel,
+            Settings.LogLevel logLevel,
             bool panicMessage = false)
         {
-            if (logLevel >= _settings?.Logging)
+            if (panicMessage)
             {
                 _frameworkHandle?.SendMessage(
-                    TestMessageLevel.Informational,
+                    TestMessageLevel.Error,
+                    $"[nanoTestAdapter] **PANIC**: {message}");
+
+                _logger?.SendMessage(
+                    TestMessageLevel.Error,
+                    $"[nanoTestAdapter] **PANIC**: {message}");
+
+                return;
+            }
+
+            if (logLevel != Settings.LogLevel.None
+                && logLevel >= (_settings?.Logging ?? Settings.LogLevel.None))
+            {
+                TestMessageLevel messageLevel = ToTestMessageLevel(logLevel);
+
+                _frameworkHandle?.SendMessage(
+                    messageLevel,
                     $"[nanoTestAdapter]: {message}");
 
                 _logger?.SendMessage(
-                    TestMessageLevel.Informational,
+                    messageLevel,
                     $"[nanoTestAdapter]: {message}");
             }
-            else if (panicMessage)
+        }
+
+        private static TestMessageLevel ToTestMessageLevel(Settings.LogLevel level)
+        {
+            if (level >= Settings.LogLevel.Error)
             {
-                _frameworkHandle?.SendMessage(
-                    TestMessageLevel.Error,
-                    $"[nanoTestAdapter] **PANIC**: {message}");
-                _logger?.SendMessage(
-                    TestMessageLevel.Error,
-                    $"[nanoTestAdapter] **PANIC**: {message}");
+                return TestMessageLevel.Error;
             }
+
+            return level == Settings.LogLevel.Warning ? TestMessageLevel.Warning : TestMessageLevel.Informational;
         }
     }
 }

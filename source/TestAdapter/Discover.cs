@@ -54,26 +54,26 @@ namespace nanoFramework.TestAdapter
 
             messenger.LogMessage(
                 "Getting ready to discover tests...",
-                Settings.LoggingLevel.Detailed);
+                Settings.LogLevel.Information);
 
             if (settingsProvider == null)
             {
                 messenger.LogMessage(
                     "No settings for nanoFramework adapter",
-                    Settings.LoggingLevel.Verbose);
+                    Settings.LogLevel.Debug);
             }
 
             foreach (string sourceFile in sources)
             {
                 messenger.LogMessage(
                     $"  New file processed: {sourceFile}",
-                    Settings.LoggingLevel.Detailed);
+                    Settings.LogLevel.Information);
 
                 if (!File.Exists(sourceFile))
                 {
                     messenger.LogMessage(
                         $"  File doesn't exist: {sourceFile}",
-                        Settings.LoggingLevel.Detailed);
+                        Settings.LogLevel.Information);
 
                     continue;
                 }
@@ -95,7 +95,7 @@ namespace nanoFramework.TestAdapter
                 {
                     messenger.LogMessage(
                         $"  Adding {cases.Count} new tests",
-                        Settings.LoggingLevel.Detailed);
+                        Settings.LogLevel.Information);
                 }
 
                 foreach (TestCase testCase in cases)
@@ -106,7 +106,7 @@ namespace nanoFramework.TestAdapter
 
             messenger.LogMessage(
                 "Finished adding files",
-                Settings.LoggingLevel.Detailed);
+                Settings.LogLevel.Information);
         }
 
         /// <summary>

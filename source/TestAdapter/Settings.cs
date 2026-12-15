@@ -47,7 +47,7 @@ namespace nanoFramework.TestAdapter
         /// <summary>
         /// Level of logging for Unit Test execution.
         /// </summary>
-        public LoggingLevel Logging { get; set; } = LoggingLevel.None;
+        public LogLevel Logging { get; set; } = LogLevel.None;
 
         /// <summary>
         /// Extra arguments to pass to the test runner.
@@ -80,7 +80,7 @@ namespace nanoFramework.TestAdapter
                 XmlNode loggingLevel = node.SelectSingleNode(nameof(Logging))?.FirstChild;
                 if (loggingLevel != null && loggingLevel.NodeType == XmlNodeType.Text)
                 {
-                    if (Enum.TryParse(loggingLevel.Value, out LoggingLevel logging))
+                    if (TryParseLogLevel(loggingLevel.Value, out LogLevel logging))
                     {
                         settings.Logging = logging;
                     }
@@ -121,17 +121,41 @@ namespace nanoFramework.TestAdapter
         }
 
         /// <summary>
-        /// The log level.
+        /// The log levels. Same names, order and meaning as <c>Microsoft.Extensions.Logging.LogLevel</c>: a message is
+        /// logged when its level is greater than or equal to the configured one, and <see cref="None"/> logs nothing.
         /// </summary>
-        public enum LoggingLevel
+        public enum LogLevel
         {
-            None = 0,
+            Trace = 0,
 
-            Detailed = 1,
+            Debug = 1,
 
-            Verbose = 2,
+            Information = 2,
 
-            Error = 3
+            Warning = 3,
+
+            Error = 4,
+
+            Critical = 5,
+
+            None = 6
+        }
+
+        internal static bool TryParseLogLevel(string value, out LogLevel level)
+        {
+            if (string.Equals(value, "Detailed", StringComparison.OrdinalIgnoreCase))
+            {
+                level = LogLevel.Information;
+                return true;
+            }
+
+            if (string.Equals(value, "Verbose", StringComparison.OrdinalIgnoreCase))
+            {
+                level = LogLevel.Debug;
+                return true;
+            }
+
+            return Enum.TryParse(value, true, out level);
         }
     }
 }

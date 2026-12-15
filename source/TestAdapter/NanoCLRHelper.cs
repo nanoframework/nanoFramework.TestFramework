@@ -93,7 +93,7 @@ namespace nanoFramework.TestAdapter
 
                 if (!logged)
                 {
-                    logger.LogMessage("Waiting for another test host to finish the nanoCLR setup...", Settings.LoggingLevel.Verbose);
+                    logger.LogMessage("Waiting for another test host to finish the nanoCLR setup...", Settings.LogLevel.Debug);
                     logged = true;
                 }
 
@@ -131,14 +131,14 @@ namespace nanoFramework.TestAdapter
                 catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
                 {
                     // the update timed out (not cancelled by the caller): treat it as a failed attempt
-                    logger.LogMessage("nanoCLR instance update timed out.", Settings.LoggingLevel.Verbose);
+                    logger.LogMessage("nanoCLR instance update timed out.", Settings.LogLevel.Debug);
                 }
 
                 if (attempt < UpdateAttempts)
                 {
                     logger.LogMessage(
                         $"nanoCLR instance update failed (attempt {attempt} of {UpdateAttempts}). Retrying...",
-                        Settings.LoggingLevel.Verbose);
+                        Settings.LogLevel.Debug);
 
                     cancellationToken.WaitHandle.WaitOne(s_updateRetryDelay);
                     cancellationToken.ThrowIfCancellationRequested();
@@ -154,7 +154,7 @@ namespace nanoFramework.TestAdapter
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            logger.LogMessage("Install/update nanoclr tool", Settings.LoggingLevel.Verbose);
+            logger.LogMessage("Install/update nanoclr tool", Settings.LogLevel.Debug);
 
             string installedVersion = GetInstalledNanoClrVersion(cancellationToken) ?? UseDotnetToolsInstance(cancellationToken);
 
@@ -211,7 +211,7 @@ namespace nanoFramework.TestAdapter
                 }
             }
 
-            logger.LogMessage($"Running nanoCLR CLI v{latestVersion}", Settings.LoggingLevel.Detailed);
+            logger.LogMessage($"Running nanoCLR CLI v{latestVersion}", Settings.LogLevel.Information);
             NanoClrIsInstalled = true;
             return true;
         }
@@ -281,7 +281,7 @@ namespace nanoFramework.TestAdapter
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            logger.LogMessage("Update nanoCLR instance", Settings.LoggingLevel.Verbose);
+            logger.LogMessage("Update nanoCLR instance", Settings.LogLevel.Debug);
 
             string arguments = "instance --update";
             if (usePreview)
@@ -308,7 +308,7 @@ namespace nanoFramework.TestAdapter
                     return false;
                 }
 
-                logger.LogMessage($"nanoCLR instance updated to v{version.Groups["version"].Value}", Settings.LoggingLevel.Detailed);
+                logger.LogMessage($"nanoCLR instance updated to v{version.Groups["version"].Value}", Settings.LogLevel.Information);
                 return true;
             }
         }

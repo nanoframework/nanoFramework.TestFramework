@@ -51,7 +51,7 @@ namespace nanoFramework.TestAdapter
         {
             _logger.LogMessage(
                 "Setting up test runner in *** CONNECTED DEVICE ***",
-                Settings.LoggingLevel.Detailed);
+                Settings.LogLevel.Information);
 
             List<TestResult> results = TestResultParser.PrepareResults(tests);
             List<byte[]> assemblies = new List<byte[]>();
@@ -61,7 +61,7 @@ namespace nanoFramework.TestAdapter
             PortBase serialDebugClient = null;
             nanoFramework.Tools.Debugger.MessageEventHandler messageHandler = null;
 
-            EventHandler<StringEventArgs> debuggerLogHandler = (sender, e) => _logger.LogMessage(e.EventText, Settings.LoggingLevel.Verbose);
+            EventHandler<StringEventArgs> debuggerLogHandler = (sender, e) => _logger.LogMessage(e.EventText, Settings.LogLevel.Debug);
 
             try
             {
@@ -73,7 +73,7 @@ namespace nanoFramework.TestAdapter
                     serialDebugClient = PortBase.CreateInstanceForSerial(false);
                     serialDebugClient.LogMessageAvailable += debuggerLogHandler;
 
-                    _logger.LogMessage($"Checking device on port {_settings.RealHardwarePort}.", Settings.LoggingLevel.Verbose);
+                    _logger.LogMessage($"Checking device on port {_settings.RealHardwarePort}.", Settings.LogLevel.Debug);
 
                     exclusiveAccess = GlobalExclusiveDeviceAccess.TryGet(_settings.RealHardwarePort, _timeoutExclusiveAccess);
 
@@ -82,7 +82,7 @@ namespace nanoFramework.TestAdapter
                         results.First().Outcome = TestOutcome.Skipped;
                         results.First().ErrorMessage = $"Couldn't access the device @ {_settings.RealHardwarePort}. Another application is using the device. If the situation persists reboot the device and/or disconnect and connect it again.";
 
-                        _logger.LogMessage($"Couldn't get exclusive access to the nanoDevice @ {_settings.RealHardwarePort}.", Settings.LoggingLevel.Verbose);
+                        _logger.LogMessage($"Couldn't get exclusive access to the nanoDevice @ {_settings.RealHardwarePort}.", Settings.LogLevel.Debug);
 
                         return results;
                     }
@@ -101,7 +101,7 @@ namespace nanoFramework.TestAdapter
                         results.First().Outcome = TestOutcome.Failed;
                         results.First().ErrorMessage = $"Couldn't find any valid nanoDevice @ {_settings.RealHardwarePort}. Maybe try to disable the device watchers in Visual Studio Extension! If the situation persists reboot the device and/or disconnect and connect it again.";
 
-                        _logger.LogMessage($"Couldn't find any valid nanoDevice @ {_settings.RealHardwarePort}.", Settings.LoggingLevel.Verbose);
+                        _logger.LogMessage($"Couldn't find any valid nanoDevice @ {_settings.RealHardwarePort}.", Settings.LogLevel.Debug);
 
                         return results;
                     }
@@ -117,7 +117,7 @@ namespace nanoFramework.TestAdapter
 
                 if (string.IsNullOrEmpty(_settings.RealHardwarePort))
                 {
-                    _logger.LogMessage($"Waiting for device enumeration to complete.", Settings.LoggingLevel.Verbose);
+                    _logger.LogMessage($"Waiting for device enumeration to complete.", Settings.LogLevel.Debug);
                 }
 
                 DateTime enumerationTimeout = DateTime.UtcNow.AddSeconds(30);
@@ -136,7 +136,7 @@ namespace nanoFramework.TestAdapter
                     await Task.Delay(50);
                 }
 
-                _logger.LogMessage($"Found: {serialDebugClient.NanoFrameworkDevices.Count} devices", Settings.LoggingLevel.Verbose);
+                _logger.LogMessage($"Found: {serialDebugClient.NanoFrameworkDevices.Count} devices", Settings.LogLevel.Debug);
 
                 if (serialDebugClient.NanoFrameworkDevices.Count == 0)
                 {
@@ -145,7 +145,7 @@ namespace nanoFramework.TestAdapter
                         results.First().Outcome = TestOutcome.Failed;
                         results.First().ErrorMessage = "Couldn't find any valid nanoDevice. Maybe try to disable the device watchers in Visual Studio Extension! If the situation persists reboot the device and/or disconnect and connect it again.";
 
-                        _logger.LogMessage("Couldn't find any valid nanoDevice.", Settings.LoggingLevel.Verbose);
+                        _logger.LogMessage("Couldn't find any valid nanoDevice.", Settings.LogLevel.Debug);
 
                         return results;
                     }
@@ -178,7 +178,7 @@ namespace nanoFramework.TestAdapter
                         results.First().Outcome = TestOutcome.Skipped;
                         results.First().ErrorMessage = $"Couldn't access the device {device.Description}. Another application is using the device. If the situation persists reboot the device and/or disconnect and connect it again.";
 
-                        _logger.LogMessage($"Couldn't get exclusive access to the nanoDevice @ {device.Description}.", Settings.LoggingLevel.Verbose);
+                        _logger.LogMessage($"Couldn't get exclusive access to the nanoDevice @ {device.Description}.", Settings.LogLevel.Debug);
 
                         return results;
                     }
@@ -188,20 +188,20 @@ namespace nanoFramework.TestAdapter
 
                 _logger.LogMessage(
                     $"Getting things ready with {device.Description}",
-                    Settings.LoggingLevel.Detailed);
+                    Settings.LogLevel.Information);
 
                 // check if debugger engine exists
                 if (device.DebugEngine == null)
                 {
                     device.CreateDebugEngine();
-                    _logger.LogMessage($"Debug engine created.", Settings.LoggingLevel.Verbose);
+                    _logger.LogMessage($"Debug engine created.", Settings.LogLevel.Debug);
                 }
 
                 bool deviceIsInInitializeState = false;
 
             retryDebug:
                 bool connectResult = device.DebugEngine.Connect(5000, true, true);
-                _logger.LogMessage($"Device connect result is {connectResult}. Attempt {retryCount}/{_numberOfRetries}", Settings.LoggingLevel.Verbose);
+                _logger.LogMessage($"Device connect result is {connectResult}. Attempt {retryCount}/{_numberOfRetries}", Settings.LogLevel.Debug);
 
                 if (!connectResult)
                 {
@@ -246,7 +246,7 @@ namespace nanoFramework.TestAdapter
                 }
                 catch (InvalidDataException ex)
                 {
-                    _logger.LogMessage(ex.Message, Settings.LoggingLevel.Error);
+                    _logger.LogMessage(ex.Message, Settings.LogLevel.Error);
 
                     results.First().Outcome = TestOutcome.Failed;
                     results.First().ErrorMessage = $"Invalid PE file in {workingDirectory}. {ex.Message} Please rebuild the test project.";
@@ -257,7 +257,7 @@ namespace nanoFramework.TestAdapter
                 {
                     foreach (CompatibilityIssue issue in compatibility.Issues)
                     {
-                        _logger.LogMessage(issue.Description, Settings.LoggingLevel.Error);
+                        _logger.LogMessage(issue.Description, Settings.LogLevel.Error);
                     }
 
                     // can't deploy!!
@@ -268,14 +268,14 @@ namespace nanoFramework.TestAdapter
 
             retryErase:
                 // erase the device
-                _logger.LogMessage($"Erase deployment block storage. Attempt {retryCount}/{_numberOfRetries}.", Settings.LoggingLevel.Verbose);
+                _logger.LogMessage($"Erase deployment block storage. Attempt {retryCount}/{_numberOfRetries}.", Settings.LogLevel.Debug);
 
                 bool eraseResult = device.Erase(
                         EraseOptions.Deployment,
                         null,
                         null);
 
-                _logger.LogMessage($"Erase result is {eraseResult}.", Settings.LoggingLevel.Verbose);
+                _logger.LogMessage($"Erase result is {eraseResult}.", Settings.LogLevel.Debug);
 
                 if (!eraseResult)
                 {
@@ -301,7 +301,7 @@ namespace nanoFramework.TestAdapter
                 // initial check 
                 if (device.DebugEngine.IsDeviceInInitializeState())
                 {
-                    _logger.LogMessage($"Device status verified as being in initialized state. Requesting to resume execution. Attempt {retryCount}/{_numberOfRetries}.", Settings.LoggingLevel.Error);
+                    _logger.LogMessage($"Device status verified as being in initialized state. Requesting to resume execution. Attempt {retryCount}/{_numberOfRetries}.", Settings.LogLevel.Error);
                     // set flag
                     deviceIsInInitializeState = true;
 
@@ -316,7 +316,7 @@ namespace nanoFramework.TestAdapter
                 {
                     if (!device.DebugEngine.IsDeviceInInitializeState())
                     {
-                        _logger.LogMessage($"Device has completed initialization.", Settings.LoggingLevel.Verbose);
+                        _logger.LogMessage($"Device has completed initialization.", Settings.LogLevel.Debug);
 
                         // done here
                         deviceIsInInitializeState = false;
@@ -324,24 +324,24 @@ namespace nanoFramework.TestAdapter
                         break;
                     }
 
-                    _logger.LogMessage($"Waiting for device to report initialization completed ({retryCount}/{_numberOfRetries}).", Settings.LoggingLevel.Verbose);
+                    _logger.LogMessage($"Waiting for device to report initialization completed ({retryCount}/{_numberOfRetries}).", Settings.LogLevel.Debug);
 
                     // provide feedback to user on the 1st pass
                     if (retryCount == 0)
                     {
-                        _logger.LogMessage($"Waiting for device to initialize.", Settings.LoggingLevel.Verbose);
+                        _logger.LogMessage($"Waiting for device to initialize.", Settings.LogLevel.Debug);
                     }
 
                     if (device.DebugEngine.IsConnectedTonanoBooter)
                     {
-                        _logger.LogMessage($"Device reported running nanoBooter. Requesting to load nanoCLR.", Settings.LoggingLevel.Verbose);
+                        _logger.LogMessage($"Device reported running nanoBooter. Requesting to load nanoCLR.", Settings.LogLevel.Debug);
 
                         // request nanoBooter to load CLR
                         device.DebugEngine.ExecuteMemory(0);
                     }
                     else if (device.DebugEngine.IsConnectedTonanoCLR)
                     {
-                        _logger.LogMessage($"Device reported running nanoCLR. Requesting to reboot nanoCLR.", Settings.LoggingLevel.Error);
+                        _logger.LogMessage($"Device reported running nanoCLR. Requesting to reboot nanoCLR.", Settings.LogLevel.Error);
 
                         await Task.Run(delegate
                         {
@@ -361,7 +361,7 @@ namespace nanoFramework.TestAdapter
                 if (!deviceIsInInitializeState)
                 {
                     // device has left initialization state
-                    _logger.LogMessage($"Device is initialized and ready!", Settings.LoggingLevel.Verbose);
+                    _logger.LogMessage($"Device is initialized and ready!", Settings.LogLevel.Debug);
 
                     await Task.Yield();
 
@@ -369,7 +369,7 @@ namespace nanoFramework.TestAdapter
                     // sanity check for devices without native assemblies ?!?!
                     if (device.DeviceInfo.NativeAssemblies.Count == 0)
                     {
-                        _logger.LogMessage($"Device reporting no assemblies loaded. This can not happen. Sanity check failed.", Settings.LoggingLevel.Error);
+                        _logger.LogMessage($"Device reporting no assemblies loaded. This can not happen. Sanity check failed.", Settings.LogLevel.Error);
 
                         // there are no assemblies deployed?!
                         results.First().Outcome = TestOutcome.Failed;
@@ -378,8 +378,8 @@ namespace nanoFramework.TestAdapter
                         return results;
                     }
 
-                    _logger.LogMessage($"Computing deployment blob.", Settings.LoggingLevel.Verbose);
-                    _logger.LogMessage($"Added {assemblyList.Count} assemblies to deploy.", Settings.LoggingLevel.Verbose);
+                    _logger.LogMessage($"Computing deployment blob.", Settings.LogLevel.Debug);
+                    _logger.LogMessage($"Added {assemblyList.Count} assemblies to deploy.", Settings.LogLevel.Debug);
 
                     await Task.Yield();
 
@@ -394,7 +394,7 @@ namespace nanoFramework.TestAdapter
                         {
                             int payloadLength = checked((int)fs.Length);
                             long length = ((long)payloadLength + 3) / 4 * 4;
-                            _logger.LogMessage($"Adding {Path.GetFileNameWithoutExtension(peItem.Path)} v{peItem.Version} ({length} bytes) to deployment bundle", Settings.LoggingLevel.Verbose);
+                            _logger.LogMessage($"Adding {Path.GetFileNameWithoutExtension(peItem.Path)} v{peItem.Version} ({length} bytes) to deployment bundle", Settings.LogLevel.Debug);
                             byte[] buffer = new byte[length];
 
                             await Task.Yield();
@@ -407,14 +407,14 @@ namespace nanoFramework.TestAdapter
                         }
                     }
 
-                    _logger.LogMessage($"Deploying {assemblyList.Count:N0} assemblies to device... Total size in bytes is {totalSizeOfAssemblies}.", Settings.LoggingLevel.Verbose);
+                    _logger.LogMessage($"Deploying {assemblyList.Count:N0} assemblies to device... Total size in bytes is {totalSizeOfAssemblies}.", Settings.LogLevel.Debug);
 
                     // need to keep a copy of the deployment blob for the second attempt (if needed)
                     var assemblyCopy = new List<byte[]>(assemblies);
 
                     await Task.Yield();
 
-                    var deploymentLogger = new Progress<string>((m) => _logger.LogMessage(m, Settings.LoggingLevel.Detailed));
+                    var deploymentLogger = new Progress<string>((m) => _logger.LogMessage(m, Settings.LogLevel.Information));
 
                     await Task.Run(async delegate
                     {
@@ -434,7 +434,7 @@ namespace nanoFramework.TestAdapter
 
                             await Task.Yield();
 
-                            _logger.LogMessage("Deploying assemblies. Second attempt.", Settings.LoggingLevel.Verbose);
+                            _logger.LogMessage("Deploying assemblies. Second attempt.", Settings.LogLevel.Debug);
 
                             // !! need to use the deployment blob copy
                             assemblyCopy = new List<byte[]>(assemblies);
@@ -448,7 +448,7 @@ namespace nanoFramework.TestAdapter
                                 null,
                                 deploymentLogger))
                             {
-                                _logger.LogMessage("Deployment failed.", Settings.LoggingLevel.Error);
+                                _logger.LogMessage("Deployment failed.", Settings.LogLevel.Error);
 
                                 // throw exception to signal deployment failure
                                 results.First().Outcome = TestOutcome.Failed;
@@ -471,7 +471,7 @@ namespace nanoFramework.TestAdapter
                     // attach listener for messages
                     messageHandler = (message, text) =>
                     {
-                        _logger.LogMessage(text, Settings.LoggingLevel.Verbose);
+                        _logger.LogMessage(text, Settings.LogLevel.Debug);
                         output.Append(text);
                         if (text.Contains(Done))
                         {
@@ -486,13 +486,13 @@ namespace nanoFramework.TestAdapter
 
                     if (testExecutionCompleted.WaitOne(_testSessionTimeout))
                     {
-                        _logger.LogMessage($"Tests finished.", Settings.LoggingLevel.Verbose);
+                        _logger.LogMessage($"Tests finished.", Settings.LogLevel.Debug);
 
                         _parser.Parse(output.ToString(), results, knownTests);
                     }
                     else
                     {
-                        _logger.LogMessage($"Tests timed out.", Settings.LoggingLevel.Error);
+                        _logger.LogMessage($"Tests timed out.", Settings.LogLevel.Error);
 
                         results.First().Outcome = TestOutcome.Failed;
                         results.First().ErrorMessage = $"Tests timed out in {device.Description}";
@@ -500,7 +500,7 @@ namespace nanoFramework.TestAdapter
                 }
                 else
                 {
-                    _logger.LogMessage("Failed to initialize device.", Settings.LoggingLevel.Error);
+                    _logger.LogMessage("Failed to initialize device.", Settings.LogLevel.Error);
                 }
             }
             finally
@@ -519,7 +519,7 @@ namespace nanoFramework.TestAdapter
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogMessage($"Exception stopping debug engine: {ex.Message}", Settings.LoggingLevel.Verbose);
+                    _logger.LogMessage($"Exception stopping debug engine: {ex.Message}", Settings.LogLevel.Debug);
                 }
 
                 try
@@ -533,7 +533,7 @@ namespace nanoFramework.TestAdapter
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogMessage($"Exception disposing device watchers: {ex.Message}", Settings.LoggingLevel.Verbose);
+                    _logger.LogMessage($"Exception disposing device watchers: {ex.Message}", Settings.LogLevel.Debug);
                 }
 
                 exclusiveAccess?.Dispose();

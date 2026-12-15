@@ -47,11 +47,11 @@ namespace nanoFramework.TestAdapter
 
             _logger.LogMessage(
                 "Setting up test runner in *** nanoCLR CLI ***",
-                Settings.LoggingLevel.Detailed);
+                Settings.LogLevel.Information);
 
             _logger.LogMessage(
                 $"Timeout set to {_testSessionTimeout}ms",
-                Settings.LoggingLevel.Verbose);
+                Settings.LogLevel.Debug);
 
             if (!NanoCLRHelper.PrepareNanoClr(_settings, _logger, cancellationToken))
             {
@@ -63,7 +63,7 @@ namespace nanoFramework.TestAdapter
 
             _logger.LogMessage(
                 "Processing assemblies to load into test runner...",
-                Settings.LoggingLevel.Verbose);
+                Settings.LogLevel.Debug);
 
             string source = tests.First().Source;
             string workingDirectory = Path.GetDirectoryName(source);
@@ -94,7 +94,7 @@ namespace nanoFramework.TestAdapter
             }
 
             // if requested, set diagnostic output
-            if (_settings.Logging > Settings.LoggingLevel.None)
+            if (_settings.Logging <= Settings.LogLevel.Information)
             {
                 arguments.Append(" -v diag");
             }
@@ -107,7 +107,7 @@ namespace nanoFramework.TestAdapter
 
             _logger.LogMessage(
                 $"Launching nanoCLR with these arguments: '{arguments}'",
-                Settings.LoggingLevel.Verbose);
+                Settings.LogLevel.Debug);
 
             // launch nanoCLR
             Command cmd = Cli.Wrap(NanoCLRHelper.NanoClrCommand)
@@ -130,7 +130,7 @@ namespace nanoFramework.TestAdapter
                     // process output to gather tests results
                     _parser.Parse(output, results, knownTests);
 
-                    _logger.LogMessage(output, Settings.LoggingLevel.Verbose);
+                    _logger.LogMessage(output, Settings.LogLevel.Debug);
 
                     if (!output.Contains(Done))
                     {
@@ -157,7 +157,7 @@ namespace nanoFramework.TestAdapter
                 {
                     _logger.LogMessage(
                         $"Fatal exception when processing test results: >>>{ex.Message}\r\n{output}",
-                        Settings.LoggingLevel.Detailed);
+                        Settings.LogLevel.Information);
 
                     TestResult firstNoneTest = results.FirstOrDefault(t => t.Outcome == TestOutcome.None);
 
@@ -188,7 +188,7 @@ namespace nanoFramework.TestAdapter
                         // Log warning but don't fail the test run since tests actually completed
                         _logger.LogMessage(
                             $"Warning: nanoCLR process crashed (exit code: {exitCode}) after all tests completed. This may indicate a cleanup/disposal issue.",
-                            Settings.LoggingLevel.Detailed);
+                            Settings.LogLevel.Information);
                     }
 
                     return results;

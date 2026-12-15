@@ -9,7 +9,7 @@
        <TreatNoTestsAsError>true</TreatNoTestsAsError>
    </RunConfiguration>
    <nanoFrameworkAdapter>
-       <Logging>Verbose</Logging>
+       <Logging>Debug</Logging>
        <IsRealHardware>False</IsRealHardware>
        <RunnerExtraArguments></RunnerExtraArguments><!--Specify extra arguments to pass to the test runner. -->
        <UsePreviewClr>True</UsePreviewClr><!--Set to true to use the preview version of the nanoCLR. -->

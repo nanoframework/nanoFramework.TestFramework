@@ -64,7 +64,7 @@ namespace nanoFramework.TestAdapter
 
             _logger.LogMessage(
                 "Parsing test results...",
-                Settings.LoggingLevel.Verbose);
+                Settings.LogLevel.Debug);
 
             StringBuilder testOutput = new StringBuilder();
 
@@ -122,7 +122,7 @@ namespace nanoFramework.TestAdapter
                     {
                         if (knownTests != null && knownTests.Contains(method))
                         {
-                            _logger.LogMessage($"Skipping result of test {method}, it wasn't selected", Settings.LoggingLevel.Verbose);
+                            _logger.LogMessage($"Skipping result of test {method}, it wasn't selected", Settings.LogLevel.Debug);
                         }
                         else
                         {

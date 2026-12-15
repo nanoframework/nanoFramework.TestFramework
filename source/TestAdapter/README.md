@@ -14,7 +14,7 @@ The `nanoFrameworkAdapter` section of the `.runsettings` file has these settings
 
 | Setting | Meaning |
 |:-|:-|
-| `Logging` | `None`, `Detailed`, `Verbose` or `Error` |
+| `Logging` | A .NET log level: `Trace`, `Debug`, `Information`, `Warning`, `Error`, `Critical` or `None` (the default). `Detailed` and `Verbose` are accepted as `Information` and `Debug` |
 | `IsRealHardware` | `True` to run the tests on a device |
 | `RealHardwarePort` | Serial port of the device. **Always set it**: without it, the first device that is found is used, and it is erased |
 | `PathToLocalCLRInstance` | Folder with a local `nanoFramework.nanoCLR` library, passed to `nanoclr` with `--clrpath` |

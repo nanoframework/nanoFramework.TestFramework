@@ -12,7 +12,7 @@
        <TreatNoTestsAsError>true</TreatNoTestsAsError><!-- A run that finds no tests is an error. -->
    </RunConfiguration>
    <nanoFrameworkAdapter>
-       <Logging>None</Logging><!-- Set to the desired level of logging for Unit Test execution. Possible values are: None, Detailed, Verbose, Error. -->
+       <Logging>None</Logging><!-- Set to the desired level of logging for Unit Test execution. Possible values are the .NET log levels: Trace, Debug, Information, Warning, Error, Critical, None. Detailed (Information) and Verbose (Debug) are accepted too. -->
        <IsRealHardware>False</IsRealHardware><!-- Set to true to run tests on real hardware. -->
        <!-- <RealHardwarePort>COM3</RealHardwarePort> --><!-- Specify the COM port to use to connect to a nanoDevice. If none is specified, a device detection is performed and the 1st available one will be used (and erased!). -->
        <!-- <CLRVersion></CLRVersion> --><!-- Specify the nanoCLR version to use. If not specified, the latest available will be used. -->
