@@ -169,11 +169,11 @@ stages:
       displayName: Forward package version
       condition: succeeded()
 
-    - script: dotnet pack source/TestFramework/nanoFramework.TestFramework.csproj -c $(buildConfiguration) --no-build /p:PublicRelease=true -o $(Build.ArtifactStagingDirectory)
+    - script: dotnet pack source/TestFramework/nanoFramework.TestFramework.csproj -c $(buildConfiguration) /p:PublicRelease=true -o $(Build.ArtifactStagingDirectory)
       condition: succeeded()
       displayName: Pack NuGet with Test Framework
 
-    - script: dotnet pack source/Test.Launcher/nanoFramework.Test.Launcher.csproj -c $(buildConfiguration) --no-build /p:PublicRelease=true -o $(Build.ArtifactStagingDirectory)
+    - script: dotnet pack source/Test.Launcher/nanoFramework.Test.Launcher.csproj -c $(buildConfiguration) /p:PublicRelease=true -o $(Build.ArtifactStagingDirectory)
       condition: succeeded()
       displayName: Pack NuGet with Test Sdk
 

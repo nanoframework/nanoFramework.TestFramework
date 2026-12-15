@@ -4,7 +4,9 @@
 using System;
 using System.ComponentModel;
 using System.Linq;
+using System.IO;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using CliWrap;
@@ -17,6 +19,8 @@ namespace nanoFramework.TestAdapter
     internal class NanoCLRHelper
     {
         public static bool NanoClrIsInstalled { get; private set; } = false;
+
+        public static string NanoClrCommand { get; private set; } = "nanoclr";
 
         // Test hosts run in parallel (one process per test assembly) and all of them try to install/update the same
         // nanoCLR CLI tool and CLR instance. Concurrent updates collide on the same files, so the whole setup is
@@ -152,7 +156,7 @@ namespace nanoFramework.TestAdapter
             cancellationToken.ThrowIfCancellationRequested();
             logger.LogMessage("Install/update nanoclr tool", Settings.LoggingLevel.Verbose);
 
-            string installedVersion = GetInstalledNanoClrVersion(cancellationToken);
+            string installedVersion = GetInstalledNanoClrVersion(cancellationToken) ?? UseDotnetToolsInstance(cancellationToken);
 
             NuGetPackage package;
             using (HttpClient client = new HttpClient())
@@ -199,7 +203,7 @@ namespace nanoFramework.TestAdapter
                     }
                 }
 
-                installedVersion = GetInstalledNanoClrVersion(cancellationToken);
+                installedVersion = GetInstalledNanoClrVersion(cancellationToken) ?? UseDotnetToolsInstance(cancellationToken);
                 if (!string.Equals(installedVersion, latestVersion, StringComparison.OrdinalIgnoreCase))
                 {
                     logger.LogPanicMessage($"Expected nanoCLR CLI v{latestVersion}, but PATH resolves to v{installedVersion ?? "(not found)"}.");
@@ -212,6 +216,37 @@ namespace nanoFramework.TestAdapter
             return true;
         }
 
+        private static string UseDotnetToolsInstance(CancellationToken cancellationToken)
+        {
+            string home = Environment.GetEnvironmentVariable("DOTNET_CLI_HOME");
+            if (string.IsNullOrEmpty(home))
+            {
+                home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            }
+
+            string toolPath = Path.Combine(
+                home,
+                ".dotnet",
+                "tools",
+                RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "nanoclr.exe" : "nanoclr");
+
+            if (!File.Exists(toolPath))
+            {
+                return null;
+            }
+
+            string previous = NanoClrCommand;
+            NanoClrCommand = toolPath;
+
+            string version = GetInstalledNanoClrVersion(cancellationToken);
+            if (version == null)
+            {
+                NanoClrCommand = previous;
+            }
+
+            return version;
+        }
+
         private static string GetInstalledNanoClrVersion(CancellationToken cancellationToken)
         {
             try
@@ -219,7 +254,7 @@ namespace nanoFramework.TestAdapter
                 using (CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
                 {
                     cts.CancelAfter(TimeSpan.FromSeconds(10));
-                    BufferedCommandResult result = Cli.Wrap("nanoclr")
+                    BufferedCommandResult result = Cli.Wrap(NanoClrCommand)
                         .WithArguments("--version")
                         .WithValidation(CommandResultValidation.None)
                         .ExecuteBufferedAsync(cts.Token).Task.GetAwaiter().GetResult();
@@ -261,7 +296,7 @@ namespace nanoFramework.TestAdapter
             using (CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
             {
                 cts.CancelAfter(TimeSpan.FromMinutes(1));
-                BufferedCommandResult result = Cli.Wrap("nanoclr")
+                BufferedCommandResult result = Cli.Wrap(NanoClrCommand)
                     .WithArguments(arguments)
                     .WithValidation(CommandResultValidation.None)
                     .ExecuteBufferedAsync(cts.Token).Task.GetAwaiter().GetResult();

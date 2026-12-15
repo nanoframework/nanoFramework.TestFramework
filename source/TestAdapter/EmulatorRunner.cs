@@ -110,7 +110,7 @@ namespace nanoFramework.TestAdapter
                 Settings.LoggingLevel.Verbose);
 
             // launch nanoCLR
-            Command cmd = Cli.Wrap("nanoclr")
+            Command cmd = Cli.Wrap(NanoCLRHelper.NanoClrCommand)
                  .WithArguments(arguments.ToString())
                  .WithValidation(CommandResultValidation.None);
 
