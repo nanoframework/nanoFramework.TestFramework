@@ -207,10 +207,12 @@ stages:
       matrix:
         Windows:
           vmImage: 'windows-latest'
-        Linux:
-          vmImage: 'ubuntu-latest'
-        macOS:
-          vmImage: 'macos-latest'
+        # the nanoclr tool can't get a nanoCLR for Linux and macOS yet: LINUX_SO_nanoCLR and MACOS_DYLIB_nanoCLR
+        # aren't published on Cloudsmith. Enable these when they are.
+        # Linux:
+        #   vmImage: 'ubuntu-latest'
+        # macOS:
+        #   vmImage: 'macos-latest'
 
     pool:
       vmImage: $(vmImage)

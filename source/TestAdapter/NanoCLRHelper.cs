@@ -124,13 +124,6 @@ namespace nanoFramework.TestAdapter
                 return true;
             }
 
-            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-            {
-                logger.LogMessage("Using the nanoCLR library that comes with the nanoclr tool", Settings.LogLevel.Information);
-
-                return true;
-            }
-
             for (int attempt = 1; attempt <= UpdateAttempts; attempt++)
             {
                 try
