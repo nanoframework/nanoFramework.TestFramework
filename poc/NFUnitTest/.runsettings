@@ -13,5 +13,6 @@
        <IsRealHardware>False</IsRealHardware>
        <RunnerExtraArguments></RunnerExtraArguments><!--Specify extra arguments to pass to the test runner. -->
        <UsePreviewClr>True</UsePreviewClr><!--Set to true to use the preview version of the nanoCLR. -->
+       <UsePreviewNanoClr>True</UsePreviewNanoClr><!--Set to true to install the latest nanoclr tool including preview versions. -->
    </nanoFrameworkAdapter>
 </RunSettings>
