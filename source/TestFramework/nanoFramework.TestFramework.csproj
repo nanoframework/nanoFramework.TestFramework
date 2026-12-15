@@ -1,0 +1,53 @@
+<Project Sdk="nanoFramework.NET.Sdk/1.0.0-preview.34">
+
+  <PropertyGroup>
+    <AssemblyName>nanoFramework.TestFramework</AssemblyName>
+    <RootNamespace>nanoFramework.TestFramework</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageId>nanoFramework.TestFramework</PackageId>
+    <Title>nanoFramework.TestFramework</Title>
+    <Authors>nanoframework</Authors>
+    <Description>This package includes the Test Framework (assert methods and attributes) to be used for Unit Tests in .NET nanoFramework C# projects. Use it with the nanoFramework.Test.Sdk package.</Description>
+    <PackageTags>nanoFramework C# csharp netmf netnf unittest</PackageTags>
+    <Copyright>Copyright (c) .NET Foundation and Contributors</Copyright>
+    <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
+    <PackageReadmeFile>docs\README.md</PackageReadmeFile>
+    <PackageIcon>images\nf-logo.png</PackageIcon>
+    <PackageProjectUrl>https://github.com/nanoframework/nanoFramework.TestFramework</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/nanoframework/nanoFramework.TestFramework</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <IncludeSymbols>false</IncludeSymbols>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>key.snk</AssemblyOriginatorKeyFile>
+    <DocumentationFile>bin\$(Configuration)\nanoFramework.TestFramework.xml</DocumentationFile>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <ContinuousIntegrationBuild Condition="'$(TF_BUILD)' == 'True'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="nanoFramework.CoreLibrary" Version="2.0.0-preview.125" />
+    <PackageReference Include="Nerdbank.GitVersioning" Version="3.10.94" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="docs\" Visible="false" />
+    <None Include="..\..\assets\readme.txt" Pack="true" PackagePath="assets\" Visible="false" />
+    <None Include="..\..\LICENSE.md" Pack="true" PackagePath="" Visible="false" />
+    <None Include="..\..\assets\nf-logo.png" Pack="true" PackagePath="images\" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="_NanoTestFrameworkPackageContent" BeforeTargets="_GetPackageFiles;GenerateNuspec" DependsOnTargets="Build">
+    <ItemGroup>
+      <_NanoLibFile Include="$(OutDir)nanoFramework.TestFramework.*" />
+      <_PackageFiles Include="@(_NanoLibFile)" PackagePath="lib\netnano1.0\" BuildAction="None" />
+    </ItemGroup>
+  </Target>
+
+  <Import Project="..\TestFrameworkShared\TestFrameworkShared.projitems" Label="Shared" />
+
+</Project>

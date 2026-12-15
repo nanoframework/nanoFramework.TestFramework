@@ -4,7 +4,7 @@
 using System;
 using System.Xml;
 
-namespace nanoFramework.TestPlatform.TestAdapter
+namespace nanoFramework.TestAdapter
 {
     /// <summary>
     /// Settings for .NET nanoFramework Test Adapter.
@@ -65,19 +65,19 @@ namespace nanoFramework.TestPlatform.TestAdapter
 
             if (node.Name == TestsConstants.SettingsName)
             {
-                var isrealhard = node.SelectSingleNode(nameof(IsRealHardware))?.FirstChild;
+                XmlNode isrealhard = node.SelectSingleNode(nameof(IsRealHardware))?.FirstChild;
                 if (isrealhard != null && isrealhard.NodeType == XmlNodeType.Text)
                 {
                     settings.IsRealHardware = isrealhard.Value.ToLower() == "true" ? true : false;
                 }
 
-                var realhardport = node.SelectSingleNode(nameof(RealHardwarePort))?.FirstChild;
+                XmlNode realhardport = node.SelectSingleNode(nameof(RealHardwarePort))?.FirstChild;
                 if (realhardport != null && realhardport.NodeType == XmlNodeType.Text)
                 {
                     settings.RealHardwarePort = realhardport.Value;
                 }
 
-                var loggingLevel = node.SelectSingleNode(nameof(Logging))?.FirstChild;
+                XmlNode loggingLevel = node.SelectSingleNode(nameof(Logging))?.FirstChild;
                 if (loggingLevel != null && loggingLevel.NodeType == XmlNodeType.Text)
                 {
                     if (Enum.TryParse(loggingLevel.Value, out LoggingLevel logging))
@@ -86,19 +86,19 @@ namespace nanoFramework.TestPlatform.TestAdapter
                     }
                 }
 
-                var clrversion = node.SelectSingleNode(nameof(CLRVersion))?.FirstChild;
+                XmlNode clrversion = node.SelectSingleNode(nameof(CLRVersion))?.FirstChild;
                 if (clrversion != null && clrversion.NodeType == XmlNodeType.Text)
                 {
                     settings.CLRVersion = clrversion.Value;
                 }
 
-                var pathtolocalclrinstance = node.SelectSingleNode(nameof(PathToLocalCLRInstance))?.FirstChild;
+                XmlNode pathtolocalclrinstance = node.SelectSingleNode(nameof(PathToLocalCLRInstance))?.FirstChild;
                 if (pathtolocalclrinstance != null && pathtolocalclrinstance.NodeType == XmlNodeType.Text)
                 {
                     settings.PathToLocalCLRInstance = pathtolocalclrinstance.Value;
                 }
 
-                var runnerExtraArguments = node.SelectSingleNode(nameof(RunnerExtraArguments))?.FirstChild;
+                XmlNode runnerExtraArguments = node.SelectSingleNode(nameof(RunnerExtraArguments))?.FirstChild;
                 if (runnerExtraArguments != null && runnerExtraArguments.NodeType == XmlNodeType.Text)
                 {
                     settings.RunnerExtraArguments = runnerExtraArguments.Value;

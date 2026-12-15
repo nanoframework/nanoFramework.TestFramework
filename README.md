@@ -1,82 +1,129 @@
-[![NuGet](https://img.shields.io/nuget/dt/nanoframework.TestFramework.svg?label=NuGet&style=flat&logo=nuget)](https://www.nuget.org/packages/nanoframework.TestFramework/) [![#yourfirstpr](https://img.shields.io/badge/first--timers--only-friendly-blue.svg)](https://github.com/nanoframework/Home/blob/main/CONTRIBUTING.md) [![Discord](https://img.shields.io/discord/478725473862549535.svg?logo=discord&logoColor=white&label=Discord&color=7289DA)](https://discord.gg/gCyBu8T)
+﻿[![.NET nanoFramework, supported by the .NET Foundation](https://raw.githubusercontent.com/nanoframework/Home/main/resources/readme/nf-readme-header.png)](https://nanoframework.net/?ref=readme)
 
-![nanoFramework logo](https://raw.githubusercontent.com/nanoframework/Home/main/resources/logo/nanoFramework-repo-logo.png)
+# nanoFramework.Test.Sdk
 
------
+Write unit tests for .NET nanoFramework in C#, and run them with `dotnet test`, `vstest.console` or Visual Studio Test Explorer, on the nanoCLR emulator or on a real device.
 
-# Welcome to the .NET **nanoFramework** Unit Test Framework repository
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project={{SonarProject}}&metric=alert_status)](https://sonarcloud.io/dashboard?id={{SonarProject}}) [![Reliability](https://sonarcloud.io/api/project_badges/measure?project={{SonarProject}}&metric=reliability_rating)](https://sonarcloud.io/dashboard?id={{SonarProject}}) [![NuGet downloads](https://img.shields.io/nuget/dt/nanoFramework.Test.Sdk?label=downloads)](https://www.nuget.org/packages/nanoFramework.Test.Sdk/) [![Discord](https://img.shields.io/discord/478725473862549535?logo=discord&logoColor=white&label=discord&color=7289DA)](https://discord.gg/gCyBu8T)
 
-## Build status
+**[Documentation](https://docs.nanoframework.net/)** · [Report an issue](https://github.com/nanoframework/Home/issues/new/choose)
 
-| Component | Build Status | NuGet Package |
-|:-|---|---|
-| nanoframework.TestFramework | [![Build Status](https://dev.azure.com/nanoframework/nanoframework.TestFramework/_apis/build/status/nanoFramework.TestFramework?repoName=nanoframework%2FnanoFramework.TestFramework&branchName=main)](https://dev.azure.com/nanoframework/nanoframework.TestFramework/_build/latest?definitionId=67&repoName=nanoframework%2FnanoFramework.TestFramework&branchName=main) | [![NuGet](https://img.shields.io/nuget/v/nanoframework.TestFramework.svg?label=NuGet&style=flat&logo=nuget)](https://www.nuget.org/packages/nanoframework.TestFramework/) |
+## Packages
 
-## What is the .NET **nanoFramework** Test Framework
+The packages follow the same split as `Microsoft.NET.Test.Sdk` and `MSTest.TestFramework` on .NET. Reference `nanoFramework.Test.Sdk` in a test project, it brings `nanoFramework.TestFramework` along.
 
-nanoFramework TestFramework it's a Unit Test framework dedicated to .NET **nanoFramework**! It has all the benefits of what you're used to when using Microsoft Test platform for .NET or XUnit or any other!
+| Package | What it's for | Stable (main) | Preview (develop) |
+|:--|:--|:--|:--|
+| [nanoFramework.Test.Sdk](https://www.nuget.org/packages/nanoFramework.Test.Sdk/) | Build integration, test runner and test adapter (Windows, Linux and macOS) | [![NuGet](https://img.shields.io/nuget/v/nanoFramework.Test.Sdk?label=)](https://www.nuget.org/packages/nanoFramework.Test.Sdk/) [![Build](https://dev.azure.com/nanoframework/nanoframework.TestFramework/_apis/build/status/nanoFramework.TestFramework?repoName=nanoframework%2FnanoFramework.TestFramework&branchName=main)](https://dev.azure.com/nanoframework/nanoframework.TestFramework/_build/latest?definitionId=67&repoName=nanoframework%2FnanoFramework.TestFramework&branchName=main) | [![NuGet](https://img.shields.io/nuget/vpre/nanoFramework.Test.Sdk?label=&color=orange)](https://www.nuget.org/packages/nanoFramework.Test.Sdk/absoluteLatest) [![Build](https://dev.azure.com/nanoframework/nanoframework.TestFramework/_apis/build/status/{{DevPipeline}}?repoName=nanoframework%2FnanoFramework.TestFramework&branchName=develop)](https://dev.azure.com/nanoframework/nanoframework.TestFramework/_build/latest?definitionId={{DevDefId}}&repoName=nanoframework%2FnanoFramework.TestFramework&branchName=develop) |
+| [nanoFramework.TestFramework](https://www.nuget.org/packages/nanoFramework.TestFramework/) | Attributes and `Assert` classes to write the tests | [![NuGet](https://img.shields.io/nuget/v/nanoFramework.TestFramework?label=)](https://www.nuget.org/packages/nanoFramework.TestFramework/) [![Build](https://dev.azure.com/nanoframework/nanoframework.TestFramework/_apis/build/status/nanoFramework.TestFramework?repoName=nanoframework%2FnanoFramework.TestFramework&branchName=main)](https://dev.azure.com/nanoframework/nanoframework.TestFramework/_build/latest?definitionId=67&repoName=nanoframework%2FnanoFramework.TestFramework&branchName=main) | [![NuGet](https://img.shields.io/nuget/vpre/nanoFramework.TestFramework?label=&color=orange)](https://www.nuget.org/packages/nanoFramework.TestFramework/absoluteLatest) [![Build](https://dev.azure.com/nanoframework/nanoframework.TestFramework/_apis/build/status/{{DevPipeline}}?repoName=nanoframework%2FnanoFramework.TestFramework&branchName=develop)](https://dev.azure.com/nanoframework/nanoframework.TestFramework/_build/latest?definitionId={{DevDefId}}&repoName=nanoframework%2FnanoFramework.TestFramework&branchName=develop) |
 
-The framework includes multiple elements that are distributed in a single NuGet package!
+## Quick start
 
-- `nanoFramework.TestFramework` which contains the attributes to decorate your code and the `Assert` classes to check that you're code is properly doing what's expected.
-- `nanoFramework.UnitTestLauncher` which is the engine launching and managing the Unit Tests.
-- `nanoFramework.TestAdapter` which is the Visual Studio Test platform adapter, allowing to have the test integration in Visual Studio.
+A test project is an SDK-style nanoFramework project. Add the package and you're good to go:
 
-The integration looks like that:
+```xml
+<Project Sdk="nanoFramework.NET.Sdk/1.0.0-preview.34">
 
-![test integration](assets/test-integration-vs.jpg)
+  <ItemGroup>
+    <PackageReference Include="nanoFramework.CoreLibrary" Version="2.0.0-preview.125" />
+    <PackageReference Include="nanoFramework.Test.Sdk" Version="4.0.0-preview.*" />
+  </ItemGroup>
 
-And the integration will point you up to your code for successful or failed tests:
+</Project>
+```
 
-![test integration failed](assets/test-integration-vs-failed.jpg)
+```csharp
+using nanoFramework.TestFramework;
 
-## Usage of .NET nanoFramework Test Framework
+namespace MyLibrary.Tests
+{
+    [TestClass]
+    public class CalculatorTests
+    {
+        [TestMethod]
+        public void Adds()
+        {
+            Assert.AreEqual(4, 2 + 2);
+        }
 
-Simply add the `nanoFramework.TestFramework` nuget to your project and you're good to go!
+        [DataRow(1, 2, 3)]
+        [DataRow(5, 6, 11)]
+        public void AddsRows(int a, int b, int expected)
+        {
+            Assert.AreEqual(expected, a + b);
+        }
+    }
+}
+```
 
-![test nuget](assets/test-nuget-test-framework.jpg)
+Build and run the tests, on Windows, Linux or macOS, with:
 
-Once you'll build your project, the tests will be automatically discovered:
+```
+dotnet test
+```
 
-![test discovered](assets/test-discovered.jpg)
+## Usage
 
-You can then run all the tests and you'll get the result:
+### How the project is set up
 
-![test success](assets/test-success.jpg)
+The package makes the project a test project, in the same way `Microsoft.NET.Test.Sdk` does on full .NET:
 
-To have more details on usage of the framework, please refer to the detailed [documentation here](https://docs.nanoframework.net/).
+- The assembly name is `NFUnitTest`. The test runner finds the tests by that name, so don't change it.
+- The test adapter is copied to the output folder, together with the files that the test host needs.
+- When there is a `.runsettings` file in the project folder, or in any folder above it, it is used. If not, the settings that come with the package are used.
 
-## Know limitations
+### Running and filtering
 
-.NET nanoFramework Test Framework is supported in Visual Studio versions 2022 and 2019, only. Visual Studio 2017 is not fully supported. Unit Tests can be run only from the VS Test console.
+To run some of the tests only use a filter, for example `dotnet test --filter "FullyQualifiedName~MyNamespace.MyTestClass"`. The name of a test is `Namespace.Class.Method.Index`.
 
-## What you'll find in this repository
+In Visual Studio the tests are discovered once the project is built, and run from Test Explorer:
 
-This repository contains the source of the core elements. You'll find them in `sources` directory. The Visual Studio project is in the root directory will open those elements.
+![test integration](https://raw.githubusercontent.com/nanoframework/nanoFramework.TestFramework/main/assets/test-integration-vs.jpg)
 
-## Sample pack
+The integration points you to your code for successful or failed tests:
 
-You can find on our samples repo a [sample pack](https://github.com/nanoframework/Samples/tree/main/samples/UnitTest) with projects demoing how to use the Unit Test Framework.
+![test integration failed](https://raw.githubusercontent.com/nanoframework/nanoFramework.TestFramework/main/assets/test-integration-vs-failed.jpg)
 
-## Feedback and documentation
+### Settings
 
-For documentation, providing feedback, issues and finding out how to contribute please refer to the [Home repo](https://github.com/nanoframework/Home).
+The settings are in a standard `.runsettings` file. The `nanoFrameworkAdapter` section has the settings that are specific of the adapter. Start from the [default settings](https://github.com/nanoframework/nanoFramework.TestFramework/blob/main/source/Test.Sdk/default.runsettings) that are in the package, and copy it as `.runsettings` to the folder of the project, or of the solution to share it with all the test projects.
 
-Join our Discord community [here](https://discord.gg/gCyBu8T).
+The test adapter runs on .NET, so `RunConfiguration.TargetFrameworkVersion` has to be `net10.0` (`dotnet test` sets it for you).
 
-## Credits
+By default the tests run on the nanoCLR, no hardware is needed. See the [test adapter documentation](https://github.com/nanoframework/nanoFramework.TestFramework/blob/main/source/TestAdapter/README.md) for all the settings, including how to run the tests on a real device.
 
-The list of contributors to this project can be found at [CONTRIBUTORS](https://github.com/nanoframework/Home/blob/main/CONTRIBUTORS.md).
+For the detailed documentation of the framework, see the [Unit Test documentation](https://docs.nanoframework.net/content/unit-test/index.html). There is also a [sample pack](https://github.com/nanoframework/Samples/tree/main/samples/UnitTest) with projects demoing how to use it.
+
+## Known limitations
+
+- A .NET 10 SDK is required.
+- Test projects using the previous `.nfproj` project format are not supported by this version of the Test Framework.
+
+## Differences from .NET
+
+The tests run on the nanoCLR (or a device), not on .NET. The project is a `netnano1.0` project, so only the APIs of .NET nanoFramework are available to the tests. The test adapter and the test host run on .NET 10.
+
+[//]: # (BEGIN nf-footer: managed centrally, do not edit in this repo)
+---
+
+## Feedback and support
+
+Ask questions and share what you're building on [Discord](https://discord.gg/gCyBu8T). Report bugs and request features in the [issue tracker](https://github.com/nanoframework/Home/issues/new/choose). For commercial support, talk to one of our [engineering partners](https://nanoframework.net/partner-program/?ref=readme).
+
+## Contributing
+
+Contributions are welcome, including first-timers. Start with the [contributing guide](https://docs.nanoframework.net/content/contributing/index.html). Everyone who has contributed is listed in [CONTRIBUTORS](https://github.com/nanoframework/Home/blob/main/CONTRIBUTORS.md).
+
+## Support the project
+
+.NET nanoFramework is maintained by a small team and its community. If it helps you or your company, please consider [sponsoring the project](https://nanoframework.net/support-nanoframework/?ref=readme).
 
 ## License
 
-The .NET **nanoFramework** Test Framework is licensed under the [MIT license](LICENSE.md).
+Licensed under the [MIT license](https://github.com/nanoframework/nanoFramework.TestFramework/blob/main/LICENSE.md).
 
-## Code of Conduct
+## .NET Foundation and Code of Conduct
 
-This project has adopted the code of conduct defined by the Contributor Covenant to clarify expected behaviour in our community.
-For more information see the [.NET Foundation Code of Conduct](https://dotnetfoundation.org/code-of-conduct).
+This project is supported by the [.NET Foundation](https://dotnetfoundation.org) and follows its [Code of Conduct](https://dotnetfoundation.org/code-of-conduct), based on the Contributor Covenant.
 
-## .NET Foundation
-
-This project is supported by the [.NET Foundation](https://dotnetfoundation.org).
+[//]: # (END nf-footer)

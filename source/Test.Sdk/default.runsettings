@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Default settings of the nanoFramework test adapter, used when the project doesn't have a .runsettings file in its folder or above.
+  To change them copy this file as ".runsettings" to the folder of the project or the solution.
+-->
+<RunSettings>
+   <!-- Configurations that affect the Test Framework -->
+   <RunConfiguration>
+       <ResultsDirectory>.\TestResults</ResultsDirectory><!-- Path relative to solution directory -->
+       <TestSessionTimeout>120000</TestSessionTimeout><!-- Milliseconds -->
+       <TargetFrameworkVersion>net10.0</TargetFrameworkVersion><!-- The test adapter runs on .NET. Don't change this. -->
+       <TreatNoTestsAsError>true</TreatNoTestsAsError><!-- A run that finds no tests is an error. -->
+   </RunConfiguration>
+   <nanoFrameworkAdapter>
+       <Logging>None</Logging><!-- Set to the desired level of logging for Unit Test execution. Possible values are: None, Detailed, Verbose, Error. -->
+       <IsRealHardware>False</IsRealHardware><!-- Set to true to run tests on real hardware. -->
+       <!-- <RealHardwarePort>COM3</RealHardwarePort> --><!-- Specify the COM port to use to connect to a nanoDevice. If none is specified, a device detection is performed and the 1st available one will be used (and erased!). -->
+       <!-- <CLRVersion></CLRVersion> --><!-- Specify the nanoCLR version to use. If not specified, the latest available will be used. -->
+       <!-- <PathToLocalCLRInstance></PathToLocalCLRInstance> --><!-- Specify the path to a local nanoCLR instance. If not specified, the default one installed with nanoclr will be used. -->
+       <!-- <RunnerExtraArguments></RunnerExtraArguments> --><!-- Specify extra arguments to pass to the test runner. -->
+       <!-- <UsePreviewClr>True</UsePreviewClr> --><!-- Set to true to use the preview version of the nanoCLR. -->
+       <!-- <UsePreviewNanoClr>True</UsePreviewNanoClr> --><!-- Set to true to install the latest nanoclr tool including preview versions. -->
+   </nanoFrameworkAdapter>
+</RunSettings>

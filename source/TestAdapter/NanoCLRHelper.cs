@@ -1,4 +1,4 @@
-// Licensed to the .NET Foundation under one or more agreements.
+﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System;
@@ -9,7 +9,6 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using CliWrap;
 using CliWrap.Buffered;
-using nanoFramework.TestPlatform.TestAdapter;
 using Newtonsoft.Json;
 using NuGet.Versioning;
 
@@ -38,6 +37,7 @@ namespace nanoFramework.TestAdapter
                     if (!AcquireSetupLock(setupMutex, logger, cancellationToken))
                     {
                         logger.LogPanicMessage($"Timed out after {s_setupLockTimeout.TotalMinutes} minutes waiting for another test host to finish the nanoCLR setup.");
+
                         return false;
                     }
 
@@ -58,11 +58,14 @@ namespace nanoFramework.TestAdapter
             catch (Exception ex)
             {
                 logger.LogPanicMessage($"nanoCLR setup failed: {ex}");
+
                 return false;
             }
         }
 
-        private static bool AcquireSetupLock(Mutex setupMutex, LogMessenger logger, CancellationToken cancellationToken)
+        private static bool AcquireSetupLock(Mutex setupMutex,
+                                             LogMessenger logger,
+                                             CancellationToken cancellationToken)
         {
             DateTime deadline = DateTime.UtcNow + s_setupLockTimeout;
             bool logged = false;
@@ -97,7 +100,10 @@ namespace nanoFramework.TestAdapter
             }
         }
 
-        private static bool PrepareNanoClrCore(Settings settings, LogMessenger logger, CancellationToken cancellationToken)
+        private static bool PrepareNanoClrCore(
+            Settings settings,
+            LogMessenger logger,
+            CancellationToken cancellationToken)
         {
             if (!NanoClrIsInstalled && !InstallNanoClr(settings.UsePreviewNanoClr, logger, cancellationToken))
             {
@@ -138,7 +144,10 @@ namespace nanoFramework.TestAdapter
             return false;
         }
 
-        public static bool InstallNanoClr(bool usePreview, LogMessenger logger, CancellationToken cancellationToken)
+        public static bool InstallNanoClr(
+            bool usePreview,
+            LogMessenger logger,
+            CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             logger.LogMessage("Install/update nanoclr tool", Settings.LoggingLevel.Verbose);

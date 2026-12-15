@@ -3,94 +3,108 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
-using System.Reflection;
-using System.Runtime.InteropServices;
-using System.Text.RegularExpressions;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Adapter;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Logging;
-using nanoFramework.TestAdapter;
-using nanoFramework.TestFramework;
+using Mono.Cecil;
+using Mono.Cecil.Cil;
 
-namespace nanoFramework.TestPlatform.TestAdapter
+namespace nanoFramework.TestAdapter
 {
     /// <summary>
     /// A Test Discoverer class
     /// </summary>
+    /// <remarks>
+    /// The test assembly is a .NET nanoFramework assembly, it can't be loaded by .NET. It is read with Mono.Cecil, without loading it.
+    /// </remarks>
+    [Category("managed")]
     [DefaultExecutorUri(TestsConstants.NanoExecutor)]
     [FileExtension(".exe")]
     [FileExtension(".dll")]
     public class TestDiscoverer : ITestDiscoverer
     {
-        private LogMessenger _logger;
-        private List<TestCase> _testCases;
+        static TestDiscoverer()
+        {
+            DependencyResolution.Initialize();
+        }
+
+        private const string TestFrameworkAssemblyName = "nanoFramework.TestFramework";
+        private const string TestFrameworkNamespace = "nanoFramework.TestFramework.";
+        private const string TestClassAttributeName = TestFrameworkNamespace + "TestClassAttribute";
+        private const string TestMethodAttributeName = TestFrameworkNamespace + "TestMethodAttribute";
+        private const string DataRowAttributeName = TestFrameworkNamespace + "DataRowAttribute";
+        private const string SetupAttributeName = TestFrameworkNamespace + "SetupAttribute";
+        private const string CleanupAttributeName = TestFrameworkNamespace + "CleanupAttribute";
 
         /// <inheritdoc/>
-        public void DiscoverTests(IEnumerable<string> sources, IDiscoveryContext discoveryContext, IMessageLogger logger, ITestCaseDiscoverySink discoverySink)
+        public void DiscoverTests(
+            IEnumerable<string> sources,
+            IDiscoveryContext discoveryContext,
+            IMessageLogger logger,
+            ITestCaseDiscoverySink discoverySink)
         {
-            _testCases = new List<TestCase>();
+            var settingsProvider = discoveryContext.RunSettings?.GetSettings(TestsConstants.SettingsName) as SettingsProvider;
 
-            var settingsProvider = discoveryContext.RunSettings.GetSettings(TestsConstants.SettingsName) as SettingsProvider;
-
-            _logger = new LogMessenger(
+            var messenger = new LogMessenger(
                 logger,
                 settingsProvider);
 
-            if (settingsProvider != null)
-            {
-                _logger.LogMessage(
-                    "Getting ready to discover tests...",
-                    Settings.LoggingLevel.Detailed);
+            messenger.LogMessage(
+                "Getting ready to discover tests...",
+                Settings.LoggingLevel.Detailed);
 
-                _logger.LogMessage(
-                    "Settings parsed",
-                    Settings.LoggingLevel.Verbose);
-            }
-            else
+            if (settingsProvider == null)
             {
-                _logger.LogMessage(
-                    "Getting ready to discover tests...",
-                    Settings.LoggingLevel.Detailed);
-
-                _logger.LogMessage(
+                messenger.LogMessage(
                     "No settings for nanoFramework adapter",
                     Settings.LoggingLevel.Verbose);
             }
 
-            foreach (var sourceFile in sources)
+            foreach (string sourceFile in sources)
             {
-                _logger.LogMessage(
+                messenger.LogMessage(
                     $"  New file processed: {sourceFile}",
                     Settings.LoggingLevel.Detailed);
 
                 if (!File.Exists(sourceFile))
                 {
-                    _logger.LogMessage(
+                    messenger.LogMessage(
                         $"  File doesn't exist: {sourceFile}",
                         Settings.LoggingLevel.Detailed);
 
                     continue;
                 }
 
-                var cases = ComposeTestCases(sourceFile);
+                List<TestCase> cases;
+
+                try
+                {
+                    cases = ComposeTestCases(sourceFile);
+                }
+                catch (Exception ex)
+                {
+                    messenger.LogPanicMessage($"Failed to discover tests in '{sourceFile}': {ex}");
+
+                    continue;
+                }
+
                 if (cases.Count > 0)
                 {
-                    _logger.LogMessage(
+                    messenger.LogMessage(
                         $"  Adding {cases.Count} new tests",
                         Settings.LoggingLevel.Detailed);
+                }
 
-                    _testCases.AddRange(cases);
+                foreach (TestCase testCase in cases)
+                {
+                    discoverySink.SendTestCase(testCase);
                 }
             }
 
-            foreach (var testCase in _testCases)
-            {
-                discoverySink.SendTestCase(testCase);
-            }
-
-            _logger.LogMessage(
+            messenger.LogMessage(
                 "Finished adding files",
                 Settings.LoggingLevel.Detailed);
         }
@@ -104,64 +118,51 @@ namespace nanoFramework.TestPlatform.TestAdapter
         {
             List<TestCase> collectionOfTestCases = new List<TestCase>();
 
-            // try to find nfproj file for this unit test assembly
-            var nfprojFile = FindNfprojFile(sourceFile);
+            var resolver = new DefaultAssemblyResolver();
+            resolver.AddSearchDirectory(Path.GetDirectoryName(Path.GetFullPath(sourceFile)));
 
-            if (!nfprojFile.Any())
+            ModuleDefinition module = ReadModule(sourceFile, resolver, true) ?? ReadModule(sourceFile, resolver, false);
+
+            if (module == null)
             {
                 return collectionOfTestCases;
             }
 
-            var allCsFiles = GetAllCsFiles(nfprojFile);
-
-            // developer note: we have to use LoadFile() and not Load() which loads the assembly into the caller domain
-            Assembly test = Assembly.LoadFile(sourceFile);
-            AppDomain.CurrentDomain.AssemblyResolve += App_AssemblyResolve;
-            AppDomain.CurrentDomain.Load(test.GetName());
-
-            var typeCandidatesForTests = test.GetTypes()
-                                            .Where(Helper.IsTestClassCandidate);
-
-            foreach (var typeCandidate in typeCandidatesForTests)
+            using (module)
             {
-                object[] testClasses;
-
-                try
+                if (!module.AssemblyReferences.Any(r => r.Name == TestFrameworkAssemblyName))
                 {
-                    testClasses = typeCandidate.GetCustomAttributes(true)
-                                      .Where(x => x.GetType().FullName == typeof(TestClassAttribute).FullName)
-                                      .ToArray();
-                }
-                catch (Exception ex) when (ex is TypeLoadException || ex is FileNotFoundException || ex is FileLoadException)
-                {
-                    continue;
+                    return collectionOfTestCases;
                 }
 
-                foreach (var testClassAttrib in testClasses)
+                foreach (TypeDefinition type in module.GetTypes())
                 {
-                    var methods = typeCandidate.GetMethods();
-
-                    // First we look at Setup
-                    foreach (var method in methods)
+                    if (!IsTestClass(type))
                     {
-                        var methodAttribs = method.GetCustomAttributes(true);
-                        methodAttribs = Helper.RemoveTestMethodIfDataRowExists(methodAttribs);
+                        continue;
+                    }
 
-                        var testMethodsToItterate = methodAttribs.Where(x => IsTestMethod(x)).ToArray();
+                    foreach (MethodDefinition method in GetPublicMethods(type))
+                    {
+                        List<CustomAttribute> testAttributes = GetTestAttributes(method);
 
-                        for (int i = 0; i < testMethodsToItterate.Length; i++)
+                        for (int i = 0; i < testAttributes.Count; i++)
                         {
-                            var testMethodAttrib = testMethodsToItterate[i];
+                            CustomAttribute attribute = testAttributes[i];
 
-                            var testCase = BuildTestCaseFromSourceFile(
-                                allCsFiles,
-                                typeCandidate,
-                                method);
+                            string className = GetClassName(type);
 
-                            testCase.Source = sourceFile;
-                            testCase.ExecutorUri = new Uri(TestsConstants.NanoExecutor);
-                            testCase.FullyQualifiedName = $"{typeCandidate.FullName}.{method.Name}.{i}";
-                            testCase.Traits.Add(new Trait("Type", testMethodAttrib.GetType().Name.Replace("Attribute", "")));
+                            var testCase = new TestCase(
+                                $"{className}.{method.Name}.{i}",
+                                new Uri(TestsConstants.NanoExecutor),
+                                sourceFile)
+                            {
+                                DisplayName = GetDisplayName(method, attribute)
+                            };
+
+                            testCase.Traits.Add(new Trait("Type", attribute.AttributeType.Name.Replace("Attribute", "")));
+
+                            SetCodeLocation(testCase, method);
 
                             collectionOfTestCases.Add(testCase);
                         }
@@ -172,156 +173,216 @@ namespace nanoFramework.TestPlatform.TestAdapter
             return collectionOfTestCases;
         }
 
-        private static bool IsTestMethod(object attrib)
+        private static ModuleDefinition ReadModule(
+            string sourceFile,
+            IAssemblyResolver resolver,
+            bool readSymbols)
         {
-            var attributeName = attrib.GetType().FullName;
-
-            if (attributeName == typeof(SetupAttribute).FullName)
+            try
             {
-                return true;
+                var parameters = new ReaderParameters { AssemblyResolver = resolver };
+
+                if (readSymbols)
+                {
+                    parameters.ReadSymbols = true;
+                    parameters.SymbolReaderProvider = new DefaultSymbolReaderProvider(false);
+                    parameters.ThrowIfSymbolsAreNotMatching = false;
+                }
+
+                return ModuleDefinition.ReadModule(sourceFile, parameters);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        private static string GetClassName(TypeReference type)
+        {
+            return type.FullName.Replace('/', '+');
+        }
+
+        private static bool IsTestClass(TypeDefinition type)
+        {
+            if (type.IsInterface || type.IsValueType)
+            {
+                return false;
             }
 
-            if (attributeName == typeof(TestMethodAttribute).FullName)
+            if (IsAttributeType(type))
             {
-                return true;
+                return false;
             }
 
-            if (attributeName == typeof(CleanupAttribute).FullName)
-            {
-                return true;
-            }
+            return type.CustomAttributes.Any(a => GetAttributeTypeName(a) == TestClassAttributeName);
+        }
 
-            if (attributeName == typeof(DataRowAttribute).FullName)
+        private static bool IsAttributeType(TypeDefinition type)
+        {
+            TypeReference current = type;
+
+            while (current != null)
             {
-                return true;
+                if (current.FullName == "System.Attribute")
+                {
+                    return true;
+                }
+
+                try
+                {
+                    current = current.Resolve()?.BaseType;
+                }
+                catch (Exception)
+                {
+                    return false;
+                }
             }
 
             return false;
         }
 
-        private static Assembly App_AssemblyResolve(object sender, ResolveEventArgs args)
+        private static string GetAttributeTypeName(CustomAttribute attribute)
+        {
+            return attribute.AttributeType.FullName;
+        }
+
+        /// <summary>
+        /// Public methods of the type and of its base types, the same ones that reflection gives.
+        /// </summary>
+        private static IEnumerable<MethodDefinition> GetPublicMethods(TypeDefinition type)
+        {
+            var seen = new HashSet<string>();
+            TypeDefinition current = type;
+
+            while (current != null && current.FullName != "System.Object")
+            {
+                foreach (MethodDefinition method in current.Methods)
+                {
+                    if (!method.IsPublic || method.IsConstructor)
+                    {
+                        continue;
+                    }
+
+                    string signature = method.Name + "(" + string.Join(",", method.Parameters.Select(p => p.ParameterType.FullName)) + ")";
+
+                    if (seen.Add(signature))
+                    {
+                        yield return method;
+                    }
+                }
+
+                try
+                {
+                    current = current.BaseType?.Resolve();
+                }
+                catch (Exception)
+                {
+                    current = null;
+                }
+            }
+        }
+
+        /// <summary>
+        /// The attributes that make a test of the method. The numbering of the tests is the one the test runner has to use.
+        /// </summary>
+        private static List<CustomAttribute> GetTestAttributes(MethodDefinition method)
+        {
+            var attributes = method.CustomAttributes.ToList();
+
+            if (attributes.Any(a => GetAttributeTypeName(a) == DataRowAttributeName))
+            {
+                attributes.RemoveAll(a => GetAttributeTypeName(a) == TestMethodAttributeName);
+            }
+
+            return attributes.Where(a =>
+            {
+                string name = GetAttributeTypeName(a);
+
+                return name == SetupAttributeName
+                    || name == TestMethodAttributeName
+                    || name == CleanupAttributeName
+                    || name == DataRowAttributeName;
+            }).ToList();
+        }
+
+        private static string GetDisplayName(
+            MethodDefinition method,
+            CustomAttribute attribute)
+        {
+            if (GetAttributeTypeName(attribute) != DataRowAttributeName)
+            {
+                return method.Name;
+            }
+
+            var arguments = new List<string>();
+
+            if (attribute.ConstructorArguments.Count > 0
+                && attribute.ConstructorArguments[0].Value is CustomAttributeArgument[] values)
+            {
+                foreach (CustomAttributeArgument value in values)
+                {
+                    arguments.Add(FormatArgument(value));
+                }
+            }
+
+            return $"{method.Name} ({string.Join(", ", arguments)})";
+        }
+
+        private static string FormatArgument(CustomAttributeArgument argument)
+        {
+            object value = argument.Value is CustomAttributeArgument inner
+                ? inner.Value
+                : argument.Value;
+
+            if (value == null)
+            {
+                return "null";
+            }
+
+            if (value is string text)
+            {
+                const int maxLength = 40;
+
+                if (text.Length > maxLength)
+                {
+                    text = text.Substring(0, maxLength) + "...";
+                }
+
+                return "\"" + text + "\"";
+            }
+
+            if (value is char c)
+            {
+                return "'" + c + "'";
+            }
+
+            if (value is IFormattable formattable)
+            {
+                return formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            return value.ToString();
+        }
+
+        private static void SetCodeLocation(
+            TestCase testCase,
+            MethodDefinition method)
         {
             try
             {
-                string dllName = args.Name.Split(new[] { ',' })[0] + ".dll";
-                string path = Path.GetDirectoryName(args.RequestingAssembly.Location);
-                return Assembly.LoadFrom(Path.Combine(path, dllName));
+                SequencePoint point = method.DebugInformation?.SequencePoints
+                    .FirstOrDefault(p => !p.IsHidden);
+
+                if (point?.Document != null)
+                {
+                    testCase.CodeFilePath = point.Document.Url;
+                    testCase.LineNumber = point.StartLine;
+                }
             }
             catch
             {
-                // this is called on several occasions, some are not related with our types or assemblies
-                // therefore there are calls that can't be resolved and that's OK
-                return null;
+                // If the PDB file is not valid, we don't set the code location.
             }
-        }
-
-        private static string[] GetAllCsFiles(FileInfo[] nfprojFiles)
-        {
-            List<string> allCsFiles = new List<string>();
-
-            foreach (var nfproj in nfprojFiles)
-            {
-                // read nfproj file content
-                var nfprojContent = File.ReadAllText(nfproj.FullName);
-
-                // get all Compile items from the project file
-                string compilePattern = "<Compile Include=\"(?<source_file>[^\"]+)\"";
-                var compileItems = Regex.Matches(nfprojContent, compilePattern, RegexOptions.IgnoreCase);
-
-                foreach (System.Text.RegularExpressions.Match compileItem in compileItems)
-                {
-                    // Depending on the platform Windows/Other, need to transform the path delimiter for compileItem.Groups["source_file"].Value) from / to \ or vice versa
-                    var filePath = compileItem.Groups["source_file"].Value;
-                    if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-                    {
-                        // Transfor the / into \ in filePath
-                        filePath = filePath.Replace("/", "\\");
-                    }
-                    else
-                    {
-                        filePath = filePath.Replace("\\", "/");
-                    }
-
-                    allCsFiles.Add($"{Path.Combine(Path.GetFullPath(nfproj.DirectoryName), filePath)}");
-                }
-            }
-
-            return allCsFiles.ToArray();
-        }
-
-        private static FileInfo[] FindNfprojFile(string source)
-        {
-            if (string.IsNullOrEmpty(source))
-            {
-                return new FileInfo[0];
-            }
-
-            try
-            {
-                if (Path.GetDirectoryName(source) == null)
-                {
-                    return new FileInfo[0];
-                }
-
-                // iterate through the parent folders until an nfproj file is found
-                var mainDirectory = new DirectoryInfo(Path.GetDirectoryName(source));
-
-                FileInfo[] nfproj = mainDirectory?.GetFiles("*.nfproj");
-
-                if (nfproj.Length == 0
-                    && mainDirectory?.Parent != null)
-                {
-                    return FindNfprojFile(mainDirectory?.Parent.FullName);
-                }
-
-                return nfproj;
-            }
-            catch (Exception ex)
-            {
-                throw new FileNotFoundException($"Exception raised when finding NF project file: '{ex}' searching for {source}");
-            }
-        }
-
-        private static TestCase BuildTestCaseFromSourceFile(
-            string[] csFiles,
-            Type className,
-            MethodInfo method)
-        {
-            TestCase testCase = new TestCase();
-
-            foreach (var sourceFile in csFiles)
-            {
-                var fileContent = File.ReadAllText(sourceFile);
-
-                if (!fileContent.Contains($"class {className.Name}"))
-                {
-                    continue;
-                }
-
-                if (!fileContent.Contains($" {method.Name}("))
-                {
-                    continue;
-                }
-
-                // We've found the file
-                int lineNumber = 1;
-
-                foreach (var line in fileContent.Split('\r'))
-                {
-                    if (line.Contains($" {method.Name}("))
-                    {
-                        testCase.CodeFilePath = sourceFile;
-                        testCase.LineNumber = lineNumber;
-                        testCase.DisplayName = method.Name;
-
-                        return testCase;
-                    }
-
-                    lineNumber++;
-                }
-            }
-
-            return testCase;
         }
     }
 }

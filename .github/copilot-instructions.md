@@ -1,0 +1,168 @@
+﻿# Copilot instructions
+
+This file is the single place for build details, architecture, conventions and the reasoning and findings behind the design of this repository. The code, props, targets and project files carry only what the code does; the why is here. `CLAUDE.md` points to this file.
+
+## What this repo is
+
+The Unit Test framework of .NET nanoFramework. A test project is an SDK-style nanoFramework project (`nanoFramework.NET.Sdk`, TFM `netnano1.0`) that is run through vstest (`dotnet test`, `vstest.console`, Visual Studio Test Explorer), on the nanoCLR emulator or on a real device.
+
+Two NuGet packages come out of it, modelled on the .NET ones:
+
+| Package | .NET equivalent | Project | What it carries |
+|:--|:--|:--|:--|
+| `nanoFramework.Test.Sdk` | `Microsoft.NET.Test.Sdk` + `MSTest.TestAdapter` | `source/Test.Launcher` | `build/` props and targets, the adapter and its dependencies under `build/adapter`, `default.runsettings`, and the launcher in `lib/netnano1.0`. Depends on `nanoFramework.TestFramework` and `nanoFramework.CoreLibrary` |
+| `nanoFramework.TestFramework` | `MSTest.TestFramework` | `source/TestFramework` | `lib/netnano1.0` with the assembly: attributes and `Assert` classes |
+
+Both pack `docs/README.md` and `assets/readme.txt`.
+
+## Layout
+
+| Folder | What it is |
+|:--|:--|
+| `source/TestFramework` | `nanoFramework.TestFramework` assembly (netnano1.0). Includes `source/TestFrameworkShared` (shared project with the attributes and `Helper`) |
+| `source/Test.Launcher` | `nanoFramework.Test.Launcher` (netnano1.0 exe). Runs on the nanoCLR or the device, finds the test classes in the `NFUnitTest` assembly by reflection, runs them and prints result markers. Its csproj also defines the `nanoFramework.Test.Sdk` package |
+| `source/TestAdapter` | `nanoFramework.TestAdapter` (net10.0 only). The vstest discoverer and executor |
+| `source/Test.Sdk` | `nanoFramework.Test.Sdk.props`, `.targets` and `default.runsettings`, packed under `build/` |
+| `poc` | `NFUnitTest`, a test project that uses all of the above from the sources, with its own solution. The place to try changes |
+| `nf-debugger` | git submodule, not part of this work |
+
+Names follow .NET: `nanoFramework.Test.*` for the infrastructure, `nanoFramework.TestFramework` for the assert assembly, and `...TestAdapter.dll` for the adapter because vstest only loads adapters whose file name ends in `TestAdapter.dll`. Namespaces: `nanoFramework.TestFramework` (framework, shared), `nanoFramework.Test.Launcher`, `nanoFramework.TestAdapter`. MSBuild names keep the SDK conventions: public properties `NanoTest*`, internal ones and targets `_NanoTest*`, error codes `NFTEST00x`.
+
+## Build and test
+
+A .NET 10 SDK is required. Everything works on Windows, Linux and macOS. The solutions are `.slnx` (Visual Studio 2026 and the .NET 10 SDK): `nanoFramework.TestFramework.slnx`, `nanoFramework.TestAdapter.slnx` and `poc/NFUnitTest/NFUnitTest.slnx`.
+
+```powershell
+dotnet build nanoFramework.TestFramework.slnx -c Release
+dotnet test poc/NFUnitTest/NFUnitTest.csproj
+dotnet pack source/TestFramework/nanoFramework.TestFramework.csproj -c Release -o <folder>
+dotnet pack source/Test.Launcher/nanoFramework.Test.Launcher.csproj -c Release -o <folder>
+```
+
+`dotnet test --filter` supports `FullyQualifiedName`, `DisplayName`, `Name`, `ClassName` and `Type`. A test is named `Namespace.Class.Method.Index`.
+
+By default the tests run on the nanoCLR emulator, no hardware is needed. Never run the device path (`IsRealHardware` true) without an explicit `RealHardwarePort`: with none, the adapter takes the first device it finds and erases it.
+
+### What a good verification covers
+
+- The PoC with `dotnet test`, VS 18 `vstest.console.exe` and VS 2022 `vstest.console.exe`, Debug and Release. Expected: 43 results, 32 passed, 11 not executed (skipped), 0 failed.
+- A throwaway consumer project that references only the packed `nanoFramework.Test.Sdk`, with no `.runsettings`, with one in the project folder and with one at solution level.
+- `--filter` on a class, a method name, a no-match filter.
+- File and line of the discovered tests, in Debug (Windows PDB) and Release (portable PDB).
+- The CoreLibrary tests (`Tests/NFUnitTest*` in the CoreLibrary repo, about 3,550 tests in 26 projects) with this adapter.
+
+### Running against a local nanoCLR
+
+- Build the nanoCLR Win32 and its CLI from `nf-interpreter` (`targets/netcore/nanoFramework.nanoCLR.sln`, x64). A Release build needs the version properties that only Debug defines: `-p:NBGV_VersionMajor=9 -p:NBGV_VersionMinor=99 -p:NBGV_BuildNumber=999 -p:TARGET_BUILD_COUNTER=9999`. The CLI is `nanoFramework.nanoCLR.CLI.exe` under `build/bin/<Config>/net10.0`.
+- Point the settings at it with `PathToLocalCLRInstance` (the folder with `nanoFramework.nanoCLR.dll`). The adapter passes `--clrpath` to the CLI.
+- The adapter always checks the `nanoclr` global tool, and runs `dotnet tool update -g nanoclr` when its version differs from the latest stable on NuGet, even with a local CLR path. To test without touching the installed tool, put a shim `nanoclr.exe` first on `PATH` that answers `--version` with the latest stable version and forwards everything else to the local CLI.
+- The CoreLibrary tests can use the new props and targets without editing that repo: pass `-p:CustomAfterMicrosoftCommonProps=<file>`, `-p:CustomAfterMicrosoftCommonTargets=<file>` and `-p:NanoTestAdapterPath=<adapter bin folder>` on the command line. The files must import the props and targets only for the test projects (not for `CoreLibrary.csproj`, `Tests/TestFramework`, `Tests/UnitTestLauncher` or `NFUnitTestSystemLibReflection2Helper`, which has its own assembly name). A project that has `TestSessionTimeout` of 2 minutes is too short for `NFUnitTestThread`, use the 20 minutes of the CoreLibrary `.runsettings`.
+- On a disk with little room, point `TEMP`, `TMP`, `NUGET_PACKAGES`, `DOTNET_CLI_HOME` and `NUGET_HTTP_CACHE_PATH` to another drive.
+
+## Conventions
+
+- File header on every `.cs`: `// Licensed to the .NET Foundation under one or more agreements.` and `// The .NET Foundation licenses this file to you under the MIT license.`
+- 4-space indent, CRLF, UTF-8 with BOM for `.cs` and `.md`, `using` outside the namespace, always braces, no `var` (explicit types), `_camelCase` private fields, `s_camelCase` private statics.
+- The adapter keeps `LangVersion` 8.0 (the existing setting), so no module initializers and other newer syntax: hook initialization to static constructors.
+- Keep comments out of the code unless they say what the code does. Reasoning and findings go in this file.
+- A new feature needs tests: add them to `poc/NFUnitTest`.
+
+## Why it is built this way
+
+### Project format and packages
+
+- The framework project has `PackageId` `nanoFramework.TestFramework` and the launcher project `nanoFramework.Test.Sdk`. When both had the same id as a project name NuGet failed with "Ambiguous project name"; keep the ids and the project names distinct per project.
+- Both projects set `IncludeBuildOutput=false` and add their files to `_PackageFiles` in a target that runs before `_GetPackageFiles;GenerateNuspec`, because a netnano1.0 project's output (`.dll`, `.pe`, `.pdbx`, `.xml`) doesn't pack as a normal `lib` assembly. The target depends on `Build` so that the output exists.
+- The launcher project references the framework project without `PrivateAssets`, so the Sdk package depends on `nanoFramework.TestFramework`.
+- The adapter is not a reference of the launcher: `ReferenceOutputAssembly=false` and `SkipGetTargetFrameworkProperties=true` only make sure it is built before the package is packed, since its target framework (net10.0) can't be referenced from netnano1.0.
+- Mono.Cecil.Mdb and Mono.Cecil.Rocks are never used and are left out of the package. `NU5100` and `NU5128` are muted: `build/adapter` holds assemblies outside `lib`, and the package has no `_._` placeholder for the target frameworks.
+- The nanoFramework SDK writes no `AssemblyInfo`, so `GenerateAssemblyInfo` is false and each project has its own file where needed.
+- The framework assembly is signed with `key.snk` and has an XML documentation file that is part of the package.
+
+### Props and targets (`source/Test.Sdk`)
+
+- **Assembly name `NFUnitTest`.** The launcher loads the tests with `Assembly.Load("NFUnitTest")` and nothing can pass it a different name, so the props default the name and the targets fail the build with `NFTEST001` for anything else. Renaming it means changing the launcher too.
+- **Settings file.** `RunSettingsFilePath` is the nearest `.runsettings` from the project folder up (`GetPathOfFileAbove`), else the packaged `default.runsettings`. A project that sets `RunSettingsFilePath` keeps it.
+- **`VSTestCLIRunSettings`.** `dotnet test` passes `--framework:.NETnanoFramework,Version=v1.0` to vstest, which no host accepts. Command line run settings are applied after it, so `RunConfiguration.TargetFrameworkVersion=net10.0` wins. The settings file has the same value for the other runners.
+- **The adapter is copied to the output folder.** For the .NET host vstest ignores `/TestAdapterPath` and `VSTestTestAdapterPath`: `DotnetTestHostManager.GetTestPlatformExtensions` only enumerates `*TestAdapter.dll` in the folder of the test assembly. The adapter's whole folder is copied (error `NFTEST003` when it is empty) except:
+  - `System.IO.Ports.dll` in the root. It is the stub that throws on every platform, the working ones are under `runtimes/<rid>`, and a copy next to the tests would be loaded by vstest's assembly resolver instead. It would also overwrite nanoFramework's own `System.IO.Ports.dll` in a project that has it.
+  - `Mono.Cecil.Mdb.dll` and `Mono.Cecil.Rocks.dll`, not used.
+  - `.pdb` and `.xml` files.
+- **Host files.** vstest starts the host with `dotnet exec --depsfile <test>.deps.json --runtimeconfig <test>.runtimeconfig.json`. A netnano1.0 project makes neither, so the targets write them after `CopyFilesToOutputDirectory` (and delete them on Clean):
+  - `deps.json` lists the test host assemblies (`testhost.dll`, the TestPlatform ones and Newtonsoft.Json) as one library with `path` `.`, resolved against `additionalProbingPaths`.
+  - `runtimeconfig.json` is net10.0 with `rollForward` `Major` (a preview runtime is not picked just because it is the newest) and has `additionalProbingPaths` pointing at the `.NET SDK` folder (`$(NetCoreRoot)sdk\$(NETCoreSdkVersion)`), where the host assemblies are. They are not copied: the host runs from the SDK folder, away from the nanoFramework `mscorlib.dll` in the output folder (confirmed with `COREHOST_TRACE=1`: `mscorlib` resolves to the runtime's).
+  - `testhost.dll` from that folder is copied next to the test assembly, and there must be no `runtimeconfig.dev.json` (stale ones from earlier versions are deleted). See the VS 2022 finding below.
+  - `NFTEST002` when the SDK folder has no `testhost.dll`; `NanoTestHostDirectory` and `NanoTestHostAssemblies` can override the folder and the list.
+- `TestContainer` is a project capability so that Visual Studio treats the project as a test container.
+- `IsPackable` is false and `GenerateAssemblyInfo` false for test projects.
+
+### Test discovery (`Discover.cs`)
+
+- Discovery reads the assembly with Mono.Cecil, without loading it: a nanoFramework assembly can't be loaded by .NET. `[Category("managed")]`, `[DefaultExecutorUri]` and `[FileExtension]` for `.exe` and `.dll` make vstest hand the assemblies over.
+- Assemblies that are not managed, or that don't reference `nanoFramework.TestFramework`, are skipped.
+- Symbols are optional: file and line come from the first non-hidden sequence point of the method, and a test without symbols has none. A Windows PDB needs `Mono.Cecil.Pdb.dll`; a portable one needs nothing more. When symbols can't be read the assembly is read again without them.
+- A test is named `Namespace.Class.Method.Index`. Nested types use `+` (Cecil gives `/`, reflection `+`) because the launcher gets the names from reflection and the adapter has to produce the same ones. The index counts only test attributes (Setup, TestMethod, Cleanup, DataRow), after dropping `[TestMethod]` from a method that also has `[DataRow]` (the data rows are the tests). Any other attribute on the method (even before `[TestMethod]`) doesn't shift it. The launcher's numbering (`IsTestAttribute` and `testIndex`) has to match.
+- Public methods of the base types are tests of the class that inherits them, reported under the inheriting class (the launcher uses the test class, not the declaring type). An override hides the method it overrides. Abstract and attribute classes are not test classes.
+- If the base type can't be resolved, the class is kept: dropping it silently was the "tests missing" problem fixed by #346. Only an attribute class (`System.Attribute` in the chain) is excluded.
+- A `DataRow` becomes a test with the display name `Method (args)`, strings cut to 40 characters, so the rows can be told apart.
+
+### Filtering (`TestFilter.cs`)
+
+`IRunContext.GetTestCaseFilter` with the properties `FullyQualifiedName`, `DisplayName`, `Name`, `ClassName`, `Type`. Properties the platform doesn't know have to be registered with `TestProperty.Register`, or a filter that uses them matches nothing (`ClassName` and `Type` didn't work before). `Name` is the method name and `ClassName` the class, both derived from the fully qualified name; `Type` is the `Type` trait.
+
+### Execution (`Executor.cs`, `EmulatorRunner.cs`, `DeviceRunner.cs`, `TestResultParser.cs`)
+
+- `Executor` is plumbing: settings, cancellation, grouping the tests by source, `RecordStart`, `RecordEnd`, `RecordResult`. `EmulatorRunner` runs the nanoCLR CLI; `DeviceRunner` is the hardware code moved as it was.
+- Settings: when the `nanoFrameworkAdapter` section is missing the defaults apply (it used to be a null reference).
+- The runner always executes every test of the assembly. Results of tests that were not selected (a filter, or one test picked in Test Explorer) are ignored with a verbose log: the parser gets the list of known tests and doesn't treat the others as a panic.
+- The nanoCLR CLI is run with `--clrpath` (the folder with the CLR library, a path to the library itself is accepted too) and not `--localinstance`.
+- Result markers: the launcher prints them at the beginning of a line even when a test wrote output without a trailing newline, and the parser's pattern in `CheckAllTests` has to match. When the Setup test is skipped, all the other tests of the class are marked skipped.
+- Parallel test hosts (one process per test assembly) all try to install and update the nanoCLR CLI tool and the CLR instance, and collided on the same files. `NanoCLRHelper` serializes the setup across processes with a named mutex (#345).
+
+### Dependency resolution (`DependencyResolution.cs`)
+
+The adapter is loaded from the test output folder and not through its own `deps.json`. Its dependencies that exist per platform (`System.IO.Ports` and its native library) have to come from `runtimes/<rid>`. An `AssemblyDependencyResolver` on `nanoFramework.TestAdapter.deps.json` (copied with the adapter) resolves managed and native libraries through `AssemblyLoadContext.Default.Resolving` and `ResolvingUnmanagedDll`. It is started from the static constructors of `TestDiscoverer` and `Executor`. If there is no `deps.json` next to the adapter, the default behavior applies. Verified in the host: `runtimes/win/lib/net8.0/System.IO.Ports.dll` is the one loaded and `SerialPort.GetPortNames()` works (only names listed, no port opened).
+
+### Launcher (`Program.cs`)
+
+- One instance of the test class is created when the first instance method has to run.
+- Order: Setup, then the tests, then Cleanup.
+- The adapter and the launcher must produce the same names, see test discovery.
+
+### Adapter project
+
+`net10.0` only, `CopyLocalLockFileAssemblies=true` so that its output has its dependencies, `Microsoft.TestPlatform.ObjectModel` with `ExcludeAssets="runtime"` (the host supplies it) and a restore lock file that is enforced on CI builds.
+
+## Findings and known issues
+
+- **VS 2022 `vstest.console.exe` 17.14.** When `<test>.runtimeconfig.dev.json` exists, `DotnetTestHostManager.GetTestHostPath` parses `deps.json` with `DependencyContextJsonReader` inside the net472 process, which throws `FileLoadException: System.Text.Json, Version=6.0.0.0 ... manifest definition does not match`. A plain net10.0 MSTest project only works because its output has `testhost.exe` next to the dll. Without the `.dev.json`, and with `testhost.dll` next to the test assembly, vstest doesn't read `deps.json` and the run works. VS 18 is not affected. Don't add `net48` back for this.
+- **Console summary.** The classic console logger and `dotnet test` print `Total 36, Passed 32, Skipped 4` for the PoC while the `.trx` has 43 results (32 passed, 11 not executed). The 7 missing are the tests skipped because their Setup was skipped. Not explained.
+- **"Test run detected DLL(s) which would use different framework..."** is printed for every nanoFramework test assembly and can't be avoided.
+- **Passing `*.dll` to `vstest.console`** fails (`hostpolicy.dll` not found for `CliWrap.dll`): the adapter's dependencies are in the same folder. Pass the test assembly.
+- **`ClassName`, `Type`, `Name` filters** need the registered properties above.
+- A project that references the nanoFramework `System.IO.Ports` assembly has that file in its output; vstest's resolver could load it for the adapter instead of the real one. Not verified.
+- The root `nanoFramework.TestAdapter.ChildProcessDbgSettings` still lists the old .NET Framework process names and is probably obsolete.
+- Not verified: Linux in a container, macOS, the Azure pipeline, Visual Studio Test Explorer, the device path.
+- Outside this repo, to update after this change: the CoreLibrary test projects compile the launcher by path (`source/UnitTestLauncher/Program.cs`) and reference the old props, the Visual Studio extension and VS Code extension templates, the `nf-tools` `run-unit-tests.yml`.
+
+## Pipeline
+
+`azure-pipelines.yml` has five stages:
+
+- **Build:** the flags job, then restore, build and pack both packages on Windows with the .NET 10 SDK. The packages are published as the `packages` pipeline artifact, and the package version is forwarded as the output variable `versionOut.NuGetPackageVersion`.
+- **Test:** a matrix over `windows-latest`, `ubuntu-latest` and `macos-latest`. It installs the .NET 10 SDK and runs the step template `azure-pipelines/test-poc.yml` (`dotnet test` on the PoC, then publish the trx; results go to the agent temp folder). It doesn't depend on Build, so it runs in parallel, because the PoC builds from the sources.
+- **Publish:** needs Build and Test to have succeeded, and runs only for non-PR, non-tag builds. It downloads `packages`, signs them (the `sign-client-credentials` group is only here), publishes the signed `deployables` artifact, pushes to NuGet and, on `main`, creates or updates the GitHub release with the forwarded version.
+- **Update_Dependents:** unchanged conditions (tags, labels).
+- **Report_Build_Failure:** posts to Discord when any of the other stages failed.
+
+A stage without `dependsOn: []` would depend on the previous one, so every independent stage sets it. Not verified in Azure Pipelines.
+
+## README and package texts
+
+`README.md` and `assets/readme.txt` follow the nanoFramework v2 pattern (https://github.com/nanoframework/.github, `repo templates`). The footer of the README is managed centrally and is not edited here. Open placeholders: `{{SonarProject}}` in the Quality Gate badges (no SonarCloud key known) and `{{DevPipeline}}`, `{{DevDefId}}` in the Preview build badges (only the main pipeline, definition 67, is known). Repo-only material (build, tests, folders) is not in the README, it is in this file; the template says not to add a `CONTRIBUTING.md`.
+
+## Other rules for this repo
+
+- @azure Rule - Use Azure Tools - When handling requests related to Azure, always use your tools.
+- @azure Rule - Use Azure Best Practices - When handling requests related to Azure, always invoke your `azmcp_bestpractices_get` tool first.
+- @azure Rule - Enable Best Practices - If you do not have an `azmcp_bestpractices_get` tool ask the user to enable it.

@@ -1,0 +1,22 @@
+<Project Sdk="nanoFramework.NET.Sdk/1.0.0-preview.34">
+
+  <PropertyGroup>
+    <NanoTestAdapterPath>$(MSBuildThisFileDirectory)..\..\source\TestAdapter\bin\$(Configuration)\net10.0</NanoTestAdapterPath>
+  </PropertyGroup>
+  <Import Project="..\..\source\Test.Sdk\nanoFramework.Test.Sdk.props" />
+
+  <PropertyGroup>
+    <RootNamespace>NFUnitTest</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="nanoFramework.CoreLibrary" Version="2.0.0-preview.125" />
+    <PackageReference Include="nanoFramework.Runtime.Native" Version="2.0.0-preview.34" />
+    <ProjectReference Include="..\..\source\TestFramework\nanoFramework.TestFramework.csproj" />
+    <ProjectReference Include="..\..\source\Test.Launcher\nanoFramework.Test.Launcher.csproj" />
+    <ProjectReference Include="..\..\source\TestAdapter\nanoFramework.TestAdapter.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+  <Import Project="..\..\source\Test.Sdk\nanoFramework.Test.Sdk.targets" />
+
+</Project>

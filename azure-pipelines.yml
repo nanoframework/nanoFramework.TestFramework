@@ -39,353 +39,385 @@ variables:
   - name: nugetPackageName
     value: 'nanoFramework.TestFramework'
     
-jobs:
-
-##############################
-- job: Get_Build_Flags
-  condition: not(startsWith(variables['Build.SourceBranch'], 'refs/tags/v'))
-
-  pool:
-    vmImage: 'windows-latest'
-
-  steps:
-  - checkout: self
-    fetchDepth: 1
-
-  # get commit message
-  - powershell: |
-
-      # default to false
-      $update = $false
-
-      # compute authorization header in format "AUTHORIZATION: basic 'encoded token'"
-      # 'encoded token' is the Base64 of the string "nfbot:personal-token"
-      $auth = "basic $([System.Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes("nfbot:$(GitHubToken)")))"
-
-      if($env:Build_Reason -eq 'PullRequest')
-      {
-        # PR build, nothing interesting in commit message
-      }
-      else
-      {
-        # build is not from a PR
-
-        # get commit ID
-        $commitId = git rev-parse HEAD
-        
-        # get PR associate with commit
-        $prUrl = "https://api.github.com/repos/nanoframework/nanoFramework.TestFramework/commits/$commitId/pulls"
-        $commit = Invoke-RestMethod -Uri $prUrl -ContentType "application/json" -Header @{"Authorization"="$auth"} -Method GET
-
-        if($commit -ne $null)
-        {
-          # there is a PR, check labels
-          $updateDependents = $commit.labels | where {$_.Name -eq 'CI: Update Dependents'}
-          if($updateDependents -ne $null)
-          {
-            $update = $true
-          }
-        }
-      }
-
-      # set variable to foward to jobs
-      echo "##vso[task.setvariable variable=RUN_UPDATE_DEPENDENTS;isOutput=true]$update"
-    name: GetPRLabels
-    displayName:  Check build labels
+stages:
 
 #########################################################
-# build 
-- job: Build_Test_Framework
+# build and pack: the packages are the artifact that the Publish stage takes
+- stage: Build
+  displayName: Build
+  dependsOn: []
+  jobs:
+
+  - job: Get_Build_Flags
+    condition: not(startsWith(variables['Build.SourceBranch'], 'refs/tags/v'))
+
+    pool:
+      vmImage: 'windows-latest'
+
+    steps:
+    - checkout: self
+      fetchDepth: 1
+
+    # get commit message
+    - powershell: |
+
+        # default to false
+        $update = $false
+
+        # compute authorization header in format "AUTHORIZATION: basic 'encoded token'"
+        # 'encoded token' is the Base64 of the string "nfbot:personal-token"
+        $auth = "basic $([System.Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes("nfbot:$(GitHubToken)")))"
+
+        if($env:Build_Reason -eq 'PullRequest')
+        {
+          # PR build, nothing interesting in commit message
+        }
+        else
+        {
+          # build is not from a PR
+
+          # get commit ID
+          $commitId = git rev-parse HEAD
+      
+          # get PR associate with commit
+          $prUrl = "https://api.github.com/repos/nanoframework/nanoFramework.TestFramework/commits/$commitId/pulls"
+          $commit = Invoke-RestMethod -Uri $prUrl -ContentType "application/json" -Header @{"Authorization"="$auth"} -Method GET
+
+          if($commit -ne $null)
+          {
+            # there is a PR, check labels
+            $updateDependents = $commit.labels | where {$_.Name -eq 'CI: Update Dependents'}
+            if($updateDependents -ne $null)
+            {
+              $update = $true
+            }
+          }
+        }
+
+        # set variable to foward to jobs
+        echo "##vso[task.setvariable variable=RUN_UPDATE_DEPENDENTS;isOutput=true]$update"
+      name: GetPRLabels
+      displayName:  Check build labels
+
+  - job: Build_Test_Framework
+    displayName: Build and pack
+    condition: >-
+      and(
+        eq(variables['UPDATE_DEPENDENTS'], 'false'),
+        not(startsWith(variables['Build.SourceBranch'], 'refs/tags/v'))
+      )
+
+    dependsOn:
+      - Get_Build_Flags
+
+    pool:
+      vmImage: 'windows-latest'
+
+    variables:
+      - name: buildPlatform
+        value: 'Any CPU'
+      - name: buildConfiguration
+        value: 'Release'
+
+    steps:
+    - checkout: self
+      submodules: true
+
+    - script: |
+        git config --global user.email "nanoframework@outlook.com"
+        git config --global user.name "nfbot"
+      displayName: Setup git identity
+
+    - task: UseDotNet@2
+      displayName: Install .NET 10 SDK
+      inputs:
+        packageType: sdk
+        version: '10.x'
+
+    - task: Cache@2
+      displayName: Cache NuGet packages
+      condition: >-
+        and(
+          succeeded(),
+          eq(variables['StartReleaseCandidate'], false)
+        )
+      continueOnError: true
+      inputs:
+        key: 'nuget | **/packages.lock.json'
+        path: $(UserProfile)/.nuget/packages
+
+    - script: dotnet restore nanoFramework.TestFramework.slnx
+      displayName: Restore Test Framework
+      condition: succeeded()
+      retryCountOnTaskFailure: 2
+
+    - script: dotnet build nanoFramework.TestFramework.slnx -c $(buildConfiguration) --no-restore /p:PublicRelease=true
+      displayName: Build Test Framework
+      condition: succeeded()
+
+    # update cloud build number (only possible if this is not a PR from a fork)
+    - task: PowerShell@2
+      condition: succeeded()
+      displayName: Update cloud build number
+      inputs:
+          targetType: 'inline'
+          script: Write-Host "$("##vso[build.updatebuildnumber]")$env:NBGV_NuGetPackageVersion"
+
+    # the version is needed by the Publish stage
+    - powershell: Write-Host "##vso[task.setvariable variable=NuGetPackageVersion;isOutput=true]$env:NBGV_NuGetPackageVersion"
+      name: versionOut
+      displayName: Forward package version
+      condition: succeeded()
+
+    - script: dotnet pack source/TestFramework/nanoFramework.TestFramework.csproj -c $(buildConfiguration) --no-build /p:PublicRelease=true -o $(Build.ArtifactStagingDirectory)
+      condition: succeeded()
+      displayName: Pack NuGet with Test Framework
+
+    - script: dotnet pack source/Test.Launcher/nanoFramework.Test.Launcher.csproj -c $(buildConfiguration) --no-build /p:PublicRelease=true -o $(Build.ArtifactStagingDirectory)
+      condition: succeeded()
+      displayName: Pack NuGet with Test Sdk
+
+    - task: PublishPipelineArtifact@1
+      condition: >-
+        and(
+          succeeded(),
+          ne(variables['system.pullrequest.isfork'], true)
+        )
+      displayName: Publish packages artifact
+      inputs:
+        targetPath: '$(Build.ArtifactStagingDirectory)'
+        artifact: packages
+
+#########################################################
+# run the PoC project on every OS: the test adapter and the test steps are the same everywhere
+- stage: Test
+  displayName: Test
+  dependsOn: []
   condition: >-
     and(
+        eq(variables['UPDATE_DEPENDENTS'], 'false'),
+        not(startsWith(variables['Build.SourceBranch'], 'refs/tags/v'))
+      )
+
+  jobs:
+  - job: Test_PoC
+    displayName: Test PoC
+
+    strategy:
+      matrix:
+        Windows:
+          vmImage: 'windows-latest'
+        Linux:
+          vmImage: 'ubuntu-latest'
+        macOS:
+          vmImage: 'macos-latest'
+
+    pool:
+      vmImage: $(vmImage)
+
+    steps:
+    - checkout: self
+      submodules: true
+
+    - task: UseDotNet@2
+      displayName: Install .NET 10 SDK
+      inputs:
+        packageType: sdk
+        version: '10.x'
+
+    - template: azure-pipelines/test-poc.yml
+
+#########################################################
+# sign and publish the packages, only when everything passed and it's not a PR
+- stage: Publish
+  displayName: Publish
+  dependsOn:
+    - Build
+    - Test
+  condition: >-
+    and(
+      succeeded(),
+      eq(variables['System.PullRequest.PullRequestId'], ''),
       eq(variables['UPDATE_DEPENDENTS'], 'false'),
       not(startsWith(variables['Build.SourceBranch'], 'refs/tags/v'))
     )
 
-  dependsOn:
-    - Get_Build_Flags
+  jobs:
+  - job: Publish_Packages
+    displayName: Sign and publish packages
 
-  pool:
-    vmImage: 'windows-latest'
+    pool:
+      vmImage: 'windows-latest'
 
-  variables:
-    - group: sign-client-credentials
-    - name: buildPlatform
-      value: 'Any CPU'  
-    - name: buildConfiguration
-      value: 'Release'
+    variables:
+      - group: sign-client-credentials
+      - name: nugetVersion
+        value: $[ stageDependencies.Build.Build_Test_Framework.outputs['versionOut.NuGetPackageVersion'] ]
 
-  steps:
-  - checkout: self
-    submodules: true
+    steps:
+    - checkout: self
 
-  - script: |
-      git config --global user.email "nanoframework@outlook.com"
-      git config --global user.name "nfbot"
-    displayName: Setup git identity
+    - download: current
+      artifact: packages
+      displayName: Download packages
 
-  - template: azure-pipelines-templates/install-nuget.yml@templates
+    - task: UseDotNet@2
+      displayName: Install .NET 10 SDK
+      inputs:
+        packageType: sdk
+        version: '10.x'
 
-  - task: InstallNanoMSBuildComponents@1
-    condition: ne( variables['StartReleaseCandidate'], true )
-    displayName: Install nanoFramework MSBuild components
-    inputs:
-      GitHubToken: $(GitHubToken)
-      usePreview: true
+    - task: DotNetCoreCLI@2
+      displayName: Install SignTool tool
+      inputs:
+        command: custom
+        custom: tool
+        arguments: install --tool-path . sign --version 0.9.1-beta.23530.1
 
+    - pwsh: |
+        .\sign code azure-key-vault `
+        "**/*.nupkg" `
+        --base-directory "$(Pipeline.Workspace)/packages" `
+        --description "Test Framework" `
+        --description-url "https://github.com/$env:Build_Repository_Name" `
+        --azure-key-vault-tenant-id "$(SignTenantId)" `
+        --azure-key-vault-client-id "$(SignClientId)" `
+        --azure-key-vault-client-secret "$(SignClientSecret)" `
+        --azure-key-vault-certificate "$(SignKeyVaultCertificate)" `
+        --azure-key-vault-url "$(SignKeyVaultUrl)" `
+        --timestamp-url http://timestamp.digicert.com
+      displayName: Sign packages
+      continueOnError: true
 
-  - task: Cache@2
-    displayName: Cache NuGet packages
+    # publish the signed packages (only possible if this is not a PR originated on a fork)
+    - task: PublishPipelineArtifact@1
+      condition: >-
+        and(
+          succeeded(),
+          ne(variables['system.pullrequest.isfork'], true)
+        )
+      displayName: Publish deployables artifacts
+      inputs:
+        targetPath: '$(Pipeline.Workspace)/packages'
+        artifact: deployables
+
+    # push NuGet packages to NuGet
+    - task: NuGetCommand@2
+      condition: succeeded()
+      continueOnError: true
+      displayName: Push NuGet packages to NuGet
+      inputs:
+        command: push
+        nuGetFeedType: external
+        allowPackageConflicts: true
+        packagesToPush: '$(Pipeline.Workspace)/packages/*.nupkg'
+        publishFeedCredentials: 'NuGet-$(System.TeamProject)'
+
+    # create or update GitHub release
+    - task: GithubRelease@1
+      condition: >-
+        and(
+          succeeded(),
+          startsWith(variables['Build.SourceBranch'], 'refs/heads/main')
+        )
+      displayName: Create/Update GitHub release
+      inputs:
+        action: edit
+        gitHubConnection: 'github.com_nano-$(System.TeamProject)'
+        tagSource: userSpecifiedTag
+        tag: v$(nugetVersion)
+        title: 'v$(nugetVersion)'
+        releaseNotesSource: inline
+        releaseNotesInline: ''
+        assets: '$(Pipeline.Workspace)/packages/*.nupkg'
+        assetUploadMode: replace
+        isPreRelease: true
+        addChangeLog: true
+
+#########################################################
+- stage: Update_Dependents
+  displayName: Update dependents
+  dependsOn: []
+  jobs:
+
+  - job: Update_Dependents
     condition: >-
-      and(
-        succeeded(),
-        eq(variables['StartReleaseCandidate'], false)
-      )
-    continueOnError: true
-    inputs:
-      key: 'nuget | **/packages.lock.json'
-      path: $(UserProfile)/.nuget/packages
-
-  - task: NuGetCommand@2
-    displayName: NuGet restore Test Adapter
-    condition: succeeded()
-    retryCountOnTaskFailure: 2
-    inputs:
-      restoreSolution: 'nanoFramework.TestAdapter.sln'
-      feedsToUse: config
-      nugetConfigPath: 'NuGet.config'
-  
-  - task: NuGetCommand@2
-    displayName: NuGet restore Test Framework
-    condition: succeeded()
-    retryCountOnTaskFailure: 2
-    inputs:
-      restoreSolution: 'nanoFramework.TestFramework.sln'
-      feedsToUse: config
-      nugetConfigPath: 'NuGet.config'
-  
-  - task: VSBuild@1
-    displayName: Build Test Adapter
-    condition: succeeded()
-    inputs:
-      solution: 'nanoFramework.TestAdapter.sln'
-      platform: '$(buildPlatform)'
-      msbuildArgs: '/p:PublicRelease=true'
-      configuration: '$(buildConfiguration)'
-
-  - task: VSBuild@1
-    displayName: Build Test Framework
-    condition: succeeded()
-    inputs:
-      solution: 'nanoFramework.TestFramework.sln'
-      platform: '$(buildPlatform)'
-      msbuildArgs: '/p:PublicRelease=true'
-      configuration: '$(buildConfiguration)'
-      msbuildArchitecture: 'x64'
-  
-  # - task: VisualStudioTestPlatformInstaller@1
-  #   condition: succeeded()
-  #   displayName: 'Visual Studio Test Platform Installer'
-  #   inputs:
-  #     versionSelector: latestStable
-
-  # - task: VSTest@2
-  #   condition: succeeded()
-  #   displayName: 'Running tests'
-  #   inputs:
-  #     testSelector: 'testAssemblies'
-  #     testAssemblyVer2: |
-  #       **\*Tests*.dll
-  #       !**\*TestAdapter*.dll
-  #       !**\*TestFramework*.dll
-  #       !**\obj\**
-  #     searchFolder: '$(System.DefaultWorkingDirectory)'
-  #     platform: '$(BuildPlatform)'
-  #     configuration: '$(BuildConfiguration)'
-  #     diagnosticsEnabled: true
-  #     vsTestVersion: toolsInstaller
-  #     codeCoverageEnabled: true
-
-  # update could build number (only possible if this is not a PR from a fork)
-  - task: PowerShell@2
-    condition: succeeded()
-    displayName: Update cloud build number
-    inputs:
-        targetType: 'inline'
-        script: Write-Host "$("##vso[build.updatebuildnumber]")$env:NBGV_NuGetPackageVersion"
-
-  - task: NuGetCommand@2
-    condition: succeeded()
-    displayName: Pack NuGet with Test Framework
-    inputs:
-      command: 'custom' 
-      arguments: 'pack source\package.nuspec -Version $(NBGV_NuGetPackageVersion) -properties commit="$(Build.SourceVersion)"'
-
-  - task: CopyFiles@1
-    condition: succeeded()
-    displayName: Collecting NuGet package artifact
-    inputs:
-      sourceFolder: $(Build.SourcesDirectory)
-      Contents: |
-        **\nanoFramework.TestFramework*.nupkg
-      TargetFolder: '$(Build.ArtifactStagingDirectory)'
-      flattenFolders: true
-
-  - task: DotNetCoreCLI@2
-    displayName: Install SignTool tool
-    condition: >-
-      and(
-        succeeded(),
-        eq(variables['System.PullRequest.PullRequestId'], '')
-      )
-    inputs:
-      command: custom
-      custom: tool
-      arguments: install --tool-path . sign --version 0.9.1-beta.23530.1
-
-  - pwsh: |
-      .\sign code azure-key-vault `
-      "**/*.nupkg" `
-      --base-directory "$(Build.ArtifactStagingDirectory)" `
-      --description "Test Framework" `
-      --description-url "https://github.com/$env:Build_Repository_Name" `
-      --azure-key-vault-tenant-id "$(SignTenantId)" `
-      --azure-key-vault-client-id "$(SignClientId)" `
-      --azure-key-vault-client-secret "$(SignClientSecret)" `
-      --azure-key-vault-certificate "$(SignKeyVaultCertificate)" `
-      --azure-key-vault-url "$(SignKeyVaultUrl)" `
-      --timestamp-url http://timestamp.digicert.com
-    displayName: Sign packages
-    continueOnError: true
-    condition: >-
-      and(
-        succeeded(),
-        eq(variables['System.PullRequest.PullRequestId'], '')
+      or(
+        and(
+          startsWith(variables['Build.SourceBranch'], 'refs/tags/v'),
+          eq(variables['StartReleaseCandidate'], 'false')
+        ),
+        and(
+          contains(variables['getCommitMessage.COMMIT_MESSAGE'], '***UPDATE_DEPENDENTS***'),
+          eq(variables['StartReleaseCandidate'], 'false')
+        ),
+        eq(variables['UPDATE_DEPENDENTS'], 'true')
       )
 
-  # publish artifacts (only possible if this is not a PR originated on a fork)
-  - task: PublishBuildArtifacts@1
-    condition: >-
-      and(
-        succeeded(),
-        ne(variables['system.pullrequest.isfork'], true)
-      )
-    displayName: Publish deployables artifacts
-    inputs:
-      PathtoPublish: '$(Build.ArtifactStagingDirectory)'
-      ArtifactName: deployables
-      ArtifactType: Container
+    pool:
+      vmImage: 'windows-latest'
 
-  # push NuGet class lib package to NuGet (always happens except on PR builds)
-  - task: NuGetCommand@2
-    condition: >-
-      and(
-        succeeded(),
-        eq(variables['System.PullRequest.PullRequestId'], '')
-      )
-    continueOnError: true
-    displayName: Push NuGet packages to NuGet
-    inputs:
-      command: push
-      nuGetFeedType: external
-      allowPackageConflicts: true
-      packagesToPush: '$(Build.ArtifactStagingDirectory)/*.nupkg'
-      publishFeedCredentials: 'NuGet-$(System.TeamProject)'
+    steps:
+    - checkout: self
+      fetchDepth: 1
+      persistCredentials: true
 
-  # create or update GitHub release
-  - task: GithubRelease@1
-    condition: >-
-      and(
-        succeeded(),
-        eq(variables['System.PullRequest.PullRequestId'], ''),
-        startsWith(variables['Build.SourceBranch'], 'refs/heads/main'),
-        eq(variables['UPDATE_DEPENDENTS'], 'false')
-      )
-    displayName: Create/Update GitHub release
-    inputs:
-      action: edit
-      gitHubConnection: 'github.com_nano-$(System.TeamProject)'
-      tagSource: userSpecifiedTag
-      tag: v$(NBGV_NuGetPackageVersion)
-      title: 'v$(NBGV_NuGetPackageVersion)'
-      releaseNotesSource: inline
-      releaseNotesInline: ''
-      assets: '$(Build.ArtifactStagingDirectory)/*.nupkg'
-      assetUploadMode: replace
-      isPreRelease: true
-      addChangeLog: true
+    - template: azure-pipelines-templates/update-dependents.yml@templates  
+      parameters:
+        packageName: '$(nugetPackageName)'
+        repositoriesToUpdate: |
+          nanoFramework.Hardware.Stm32
+          nanoframework.System.Runtime
+          System.Collections
+          System.Device.Spi
+          System.IO.Hashing
+          System.Math
+          System.Text
+          System.Threading
+          System.Security.Cryptography
+          nanoFramework.DependencyInjection
+          nanoFramework.System.Runtime.Serialization
 
-##############################
-- job: Update_Dependents
-  condition: >-
-    or(
-      and(
-        startsWith(variables['Build.SourceBranch'], 'refs/tags/v'),
-        eq(variables['StartReleaseCandidate'], 'false')
-      ),
-      and(
-        contains(variables['getCommitMessage.COMMIT_MESSAGE'], '***UPDATE_DEPENDENTS***'),
-        eq(variables['StartReleaseCandidate'], 'false')
-      ),
-      eq(variables['UPDATE_DEPENDENTS'], 'true')
-    )
-
-  pool:
-    vmImage: 'windows-latest'
-
-  steps:
-  - checkout: self
-    fetchDepth: 1
-    persistCredentials: true
-
-  - template: azure-pipelines-templates/update-dependents.yml@templates  
-    parameters:
-      packageName: '$(nugetPackageName)'
-      repositoriesToUpdate: |
-        nanoFramework.Hardware.Stm32
-        nanoframework.System.Runtime
-        System.Collections
-        System.Device.Spi
-        System.IO.Hashing
-        System.Math
-        System.Text
-        System.Threading
-        System.Security.Cryptography
-        nanoFramework.DependencyInjection
-        nanoFramework.System.Runtime.Serialization
-
-  # update VS extension
-  - task: PowerShell@2
-    displayName: Update VS extension
-    inputs:
-      targetType: filePath
-      filePath: azure-pipelines/update-vs-extension.ps1
-    env:
-      GITHUB_TOKEN: $(GitHubToken)
+    # update VS extension
+    - task: PowerShell@2
+      displayName: Update VS extension
+      inputs:
+        targetType: filePath
+        filePath: azure-pipelines/update-vs-extension.ps1
+      env:
+        GITHUB_TOKEN: $(GitHubToken)
 
 ##################################
 # report build failure to Discord
-- job: Report_Build_Failure
+- stage: Report_Build_Failure
+  displayName: Report build failure
   dependsOn:
-  - Build_Test_Framework
-  - Update_Dependents
+    - Build
+    - Test
+    - Publish
+    - Update_Dependents
   condition: >-
     or(
-      failed('Update_Dependents'),
-      failed('Build_Test_Framework')
+      eq(dependencies.Build.result, 'Failed'),
+      eq(dependencies.Test.result, 'Failed'),
+      eq(dependencies.Publish.result, 'Failed'),
+      eq(dependencies.Update_Dependents.result, 'Failed')
     )
 
-  pool:
-    vmImage: 'windows-latest'
+  jobs:
+  - job: Report_Build_Failure
 
-  steps:
+    pool:
+      vmImage: 'windows-latest'
 
-  - checkout: self
-    fetchDepth: 1
+    steps:
 
-  # step from template @ nf-tools repo
-  - template: azure-pipelines-templates/discord-webhook.yml@templates  
-    parameters:
-      status: 'failure'
-      webhookUrl: '$(DiscordWebhook)'
-      message: ''
+    - checkout: self
+      fetchDepth: 1
+
+    # step from template @ nf-tools repo
+    - template: azure-pipelines-templates/discord-webhook.yml@templates
+      parameters:
+        status: 'failure'
+        webhookUrl: '$(DiscordWebhook)'
+        message: ''

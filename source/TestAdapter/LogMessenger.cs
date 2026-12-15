@@ -3,7 +3,6 @@
 
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Adapter;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Logging;
-using nanoFramework.TestPlatform.TestAdapter;
 
 namespace nanoFramework.TestAdapter
 {
@@ -23,6 +22,7 @@ namespace nanoFramework.TestAdapter
             SettingsProvider provider)
         {
             _frameworkHandle = frameworkHandle;
+
             if (provider != null)
             {
                 _settings = provider.Settings;

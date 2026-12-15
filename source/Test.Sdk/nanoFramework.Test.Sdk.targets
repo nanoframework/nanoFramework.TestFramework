@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Licensed to the .NET Foundation under one or more agreements. -->
+<!-- The .NET Foundation licenses this file to you under the MIT license. -->
+<Project>
+
+  <Target Name="_NanoTestCheckAssemblyName" BeforeTargets="CoreCompile" Condition="'$(AssemblyName)' != 'NFUnitTest'">
+    <Error Code="NFTEST001" Text="The assembly name of a nanoFramework test project has to be 'NFUnitTest' (it is '$(AssemblyName)'). The test runner can only find the tests by that name. Remove the AssemblyName property from '$(MSBuildProjectFile)'." />
+  </Target>
+
+  <PropertyGroup Condition="'$(RunSettingsFilePath)' == ''">
+    <_NanoRunSettingsFound>$([MSBuild]::GetPathOfFileAbove('.runsettings', '$(MSBuildProjectDirectory)/'))</_NanoRunSettingsFound>
+    <RunSettingsFilePath Condition="'$(_NanoRunSettingsFound)' != '' and Exists('$(_NanoRunSettingsFound)')">$(_NanoRunSettingsFound)</RunSettingsFilePath>
+    <RunSettingsFilePath Condition="'$(RunSettingsFilePath)' == '' and Exists('$(NanoTestDefaultRunSettings)')">$(NanoTestDefaultRunSettings)</RunSettingsFilePath>
+  </PropertyGroup>
+
+  <Target Name="_NanoTestCopyAdapter" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(IsTestProject)' == 'true'">
+    <ItemGroup>
+      <_NanoAdapterFile Include="$(NanoTestAdapterPath)/**" Exclude="$(NanoTestAdapterPath)/**/*.pdb;$(NanoTestAdapterPath)/**/*.xml;$(NanoTestAdapterPath)/System.IO.Ports.dll;$(NanoTestAdapterPath)/Mono.Cecil.Mdb.dll;$(NanoTestAdapterPath)/Mono.Cecil.Rocks.dll" />
+    </ItemGroup>
+
+    <Error Condition="'@(_NanoAdapterFile)' == ''" Code="NFTEST003" Text="Can't find the test adapter in '$(NanoTestAdapterPath)'." />
+
+    <Copy SourceFiles="@(_NanoAdapterFile)"
+          DestinationFiles="@(_NanoAdapterFile->'$(OutDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+
+    <ItemGroup>
+      <FileWrites Include="@(_NanoAdapterFile->'$(OutDir)%(RecursiveDir)%(Filename)%(Extension)')" />
+    </ItemGroup>
+  </Target>
+
+  <PropertyGroup>
+    <_NanoSdkRoot>$(NetCoreRoot)</_NanoSdkRoot>
+    <_NanoSdkRoot Condition="'$(_NanoSdkRoot)' == '' and '$(DOTNET_HOST_PATH)' != ''">$([System.IO.Path]::GetDirectoryName('$(DOTNET_HOST_PATH)'))</_NanoSdkRoot>
+    <NanoTestHostDirectory Condition="'$(NanoTestHostDirectory)' == ''">$([MSBuild]::NormalizeDirectory('$(_NanoSdkRoot)', 'sdk', '$(NETCoreSdkVersion)'))</NanoTestHostDirectory>
+    <NanoTestHostAssemblies Condition="'$(NanoTestHostAssemblies)' == ''">testhost.dll;Microsoft.TestPlatform.CommunicationUtilities.dll;Microsoft.TestPlatform.CoreUtilities.dll;Microsoft.TestPlatform.CrossPlatEngine.dll;Microsoft.TestPlatform.PlatformAbstractions.dll;Microsoft.TestPlatform.Utilities.dll;Microsoft.VisualStudio.TestPlatform.Common.dll;Microsoft.VisualStudio.TestPlatform.ObjectModel.dll;Newtonsoft.Json.dll</NanoTestHostAssemblies>
+  </PropertyGroup>
+
+  <Target Name="_NanoTestGenerateHostFiles" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(IsTestProject)' == 'true'">
+    <Error Condition="!Exists('$(NanoTestHostDirectory)testhost.dll')" Code="NFTEST002" Text="Can't find the test host in '$(NanoTestHostDirectory)'. Set NanoTestHostDirectory to the folder of the .NET SDK with testhost.dll." />
+
+    <PropertyGroup>
+      <_NanoHostDirUri>$(NanoTestHostDirectory.Replace('\', '/').TrimEnd('/'))</_NanoHostDirUri>
+      <_NanoHostFileBase>$(TargetDir)$(TargetName)</_NanoHostFileBase>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_NanoHostAssembly Include="$(NanoTestHostAssemblies)" />
+    </ItemGroup>
+
+    <PropertyGroup>
+      <_NanoHostRuntimeAssets>@(_NanoHostAssembly->'&quot;%(Identity)&quot;: {}', ', ')</_NanoHostRuntimeAssets>
+      <_NanoDepsJson>{ &quot;runtimeTarget&quot;: { &quot;name&quot;: &quot;.NETCoreApp,Version=v10.0&quot; }, &quot;targets&quot;: { &quot;.NETCoreApp,Version=v10.0&quot;: { &quot;Microsoft.TestPlatform.TestHost/1.0.0&quot;: { &quot;runtime&quot;: { $(_NanoHostRuntimeAssets) } } } }, &quot;libraries&quot;: { &quot;Microsoft.TestPlatform.TestHost/1.0.0&quot;: { &quot;type&quot;: &quot;package&quot;, &quot;serviceable&quot;: false, &quot;sha512&quot;: &quot;&quot;, &quot;path&quot;: &quot;.&quot; } } }</_NanoDepsJson>
+      <_NanoRuntimeConfigJson>{ &quot;runtimeOptions&quot;: { &quot;tfm&quot;: &quot;net10.0&quot;, &quot;rollForward&quot;: &quot;Major&quot;, &quot;framework&quot;: { &quot;name&quot;: &quot;Microsoft.NETCore.App&quot;, &quot;version&quot;: &quot;10.0.0&quot; }, &quot;additionalProbingPaths&quot;: [ &quot;$(_NanoHostDirUri)&quot; ] } }</_NanoRuntimeConfigJson>
+    </PropertyGroup>
+
+    <WriteLinesToFile File="$(_NanoHostFileBase).deps.json" Lines="$(_NanoDepsJson)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(_NanoHostFileBase).runtimeconfig.json" Lines="$(_NanoRuntimeConfigJson)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+
+    <Delete Files="$(_NanoHostFileBase).runtimeconfig.dev.json" />
+
+    <Copy SourceFiles="$(NanoTestHostDirectory)testhost.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+
+    <ItemGroup>
+      <FileWrites Include="$(OutDir)testhost.dll;$(_NanoHostFileBase).deps.json;$(_NanoHostFileBase).runtimeconfig.json" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_NanoTestCleanHostFiles" AfterTargets="CoreClean" Condition="'$(IsTestProject)' == 'true'">
+    <Delete Files="$(TargetDir)$(TargetName).deps.json;$(TargetDir)$(TargetName).runtimeconfig.json;$(TargetDir)$(TargetName).runtimeconfig.dev.json;$(TargetDir)testhost.dll" />
+  </Target>
+
+</Project>
