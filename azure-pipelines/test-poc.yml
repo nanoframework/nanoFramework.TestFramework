@@ -1,0 +1,21 @@
+# Copyright (c) .NET Foundation and Contributors
+# See LICENSE file in the project root for full license information.
+
+parameters:
+  - name: configuration
+    type: string
+    default: Release
+
+steps:
+- script: dotnet test poc/NFUnitTest/NFUnitTest.csproj -c ${{ parameters.configuration }} --logger "console;verbosity=detailed" --logger "trx;LogFileName=poc-tests.trx" --results-directory $(Agent.TempDirectory)/test-results
+  displayName: Run tests of the PoC project
+  condition: succeeded()
+
+- task: PublishTestResults@2
+  displayName: Publish test results
+  condition: succeededOrFailed()
+  inputs:
+    testResultsFormat: VSTest
+    testResultsFiles: '$(Agent.TempDirectory)/test-results/*.trx'
+    testRunTitle: 'PoC tests on $(Agent.OS)'
+    failTaskOnFailedTests: false

@@ -4,7 +4,7 @@
 using System;
 using System.Xml;
 
-namespace nanoFramework.TestPlatform.TestAdapter
+namespace nanoFramework.TestAdapter
 {
     /// <summary>
     /// Settings for .NET nanoFramework Test Adapter.
@@ -47,7 +47,7 @@ namespace nanoFramework.TestPlatform.TestAdapter
         /// <summary>
         /// Level of logging for Unit Test execution.
         /// </summary>
-        public LoggingLevel Logging { get; set; } = LoggingLevel.None;
+        public LogLevel Logging { get; set; } = LogLevel.None;
 
         /// <summary>
         /// Extra arguments to pass to the test runner.
@@ -65,40 +65,40 @@ namespace nanoFramework.TestPlatform.TestAdapter
 
             if (node.Name == TestsConstants.SettingsName)
             {
-                var isrealhard = node.SelectSingleNode(nameof(IsRealHardware))?.FirstChild;
+                XmlNode isrealhard = node.SelectSingleNode(nameof(IsRealHardware))?.FirstChild;
                 if (isrealhard != null && isrealhard.NodeType == XmlNodeType.Text)
                 {
                     settings.IsRealHardware = isrealhard.Value.ToLower() == "true" ? true : false;
                 }
 
-                var realhardport = node.SelectSingleNode(nameof(RealHardwarePort))?.FirstChild;
+                XmlNode realhardport = node.SelectSingleNode(nameof(RealHardwarePort))?.FirstChild;
                 if (realhardport != null && realhardport.NodeType == XmlNodeType.Text)
                 {
                     settings.RealHardwarePort = realhardport.Value;
                 }
 
-                var loggingLevel = node.SelectSingleNode(nameof(Logging))?.FirstChild;
+                XmlNode loggingLevel = node.SelectSingleNode(nameof(Logging))?.FirstChild;
                 if (loggingLevel != null && loggingLevel.NodeType == XmlNodeType.Text)
                 {
-                    if (Enum.TryParse(loggingLevel.Value, out LoggingLevel logging))
+                    if (TryParseLogLevel(loggingLevel.Value, out LogLevel logging))
                     {
                         settings.Logging = logging;
                     }
                 }
 
-                var clrversion = node.SelectSingleNode(nameof(CLRVersion))?.FirstChild;
+                XmlNode clrversion = node.SelectSingleNode(nameof(CLRVersion))?.FirstChild;
                 if (clrversion != null && clrversion.NodeType == XmlNodeType.Text)
                 {
                     settings.CLRVersion = clrversion.Value;
                 }
 
-                var pathtolocalclrinstance = node.SelectSingleNode(nameof(PathToLocalCLRInstance))?.FirstChild;
+                XmlNode pathtolocalclrinstance = node.SelectSingleNode(nameof(PathToLocalCLRInstance))?.FirstChild;
                 if (pathtolocalclrinstance != null && pathtolocalclrinstance.NodeType == XmlNodeType.Text)
                 {
                     settings.PathToLocalCLRInstance = pathtolocalclrinstance.Value;
                 }
 
-                var runnerExtraArguments = node.SelectSingleNode(nameof(RunnerExtraArguments))?.FirstChild;
+                XmlNode runnerExtraArguments = node.SelectSingleNode(nameof(RunnerExtraArguments))?.FirstChild;
                 if (runnerExtraArguments != null && runnerExtraArguments.NodeType == XmlNodeType.Text)
                 {
                     settings.RunnerExtraArguments = runnerExtraArguments.Value;
@@ -121,17 +121,41 @@ namespace nanoFramework.TestPlatform.TestAdapter
         }
 
         /// <summary>
-        /// The log level.
+        /// The log levels. Same names, order and meaning as <c>Microsoft.Extensions.Logging.LogLevel</c>: a message is
+        /// logged when its level is greater than or equal to the configured one, and <see cref="None"/> logs nothing.
         /// </summary>
-        public enum LoggingLevel
+        public enum LogLevel
         {
-            None = 0,
+            Trace = 0,
 
-            Detailed = 1,
+            Debug = 1,
 
-            Verbose = 2,
+            Information = 2,
 
-            Error = 3
+            Warning = 3,
+
+            Error = 4,
+
+            Critical = 5,
+
+            None = 6
+        }
+
+        internal static bool TryParseLogLevel(string value, out LogLevel level)
+        {
+            if (string.Equals(value, "Detailed", StringComparison.OrdinalIgnoreCase))
+            {
+                level = LogLevel.Information;
+                return true;
+            }
+
+            if (string.Equals(value, "Verbose", StringComparison.OrdinalIgnoreCase))
+            {
+                level = LogLevel.Debug;
+                return true;
+            }
+
+            return Enum.TryParse(value, true, out level);
         }
     }
 }

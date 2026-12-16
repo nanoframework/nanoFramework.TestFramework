@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Licensed to the .NET Foundation under one or more agreements. -->
+<!-- The .NET Foundation licenses this file to you under the MIT license. -->
+<Project>
+
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+
+    <AssemblyName Condition="'$(AssemblyName)' == ''">NFUnitTest</AssemblyName>
+
+    <NanoTestAdapterPath Condition="'$(NanoTestAdapterPath)' == ''">$(MSBuildThisFileDirectory)adapter</NanoTestAdapterPath>
+
+    <NanoTestDefaultRunSettings Condition="'$(NanoTestDefaultRunSettings)' == ''">$(MSBuildThisFileDirectory)default.runsettings</NanoTestDefaultRunSettings>
+
+    <VSTestCLIRunSettings>$(VSTestCLIRunSettings);RunConfiguration.TargetFrameworkVersion=net10.0</VSTestCLIRunSettings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectCapability Include="TestContainer" />
+  </ItemGroup>
+
+</Project>

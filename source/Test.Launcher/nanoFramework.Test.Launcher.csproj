@@ -1,0 +1,64 @@
+<Project Sdk="nanoFramework.NET.Sdk/1.0.0-preview.34">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>nanoFramework.Test.Launcher</AssemblyName>
+    <RootNamespace>nanoFramework.Test.Launcher</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>key.snk</AssemblyOriginatorKeyFile>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <ContinuousIntegrationBuild Condition="'$(TF_BUILD)' == 'True'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <PropertyGroup Label="NuGet package">
+    <IsPackable>true</IsPackable>
+    <PackageId>nanoFramework.Test.Sdk</PackageId>
+    <Title>nanoFramework.Test.Sdk</Title>
+    <Authors>nanoframework</Authors>
+    <Description>This package includes the test runner, the test adapter and the build integration to run Unit Tests in .NET nanoFramework C# projects, with dotnet test, vstest.console and Visual Studio.</Description>
+    <PackageTags>nanoFramework C# csharp netmf netnf unittest</PackageTags>
+    <Copyright>Copyright (c) .NET Foundation and Contributors</Copyright>
+    <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
+    <PackageReadmeFile>docs\README.md</PackageReadmeFile>
+    <PackageIcon>images\nf-logo.png</PackageIcon>
+    <PackageProjectUrl>https://github.com/nanoframework/nanoFramework.TestFramework</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/nanoframework/nanoFramework.TestFramework</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <IncludeSymbols>false</IncludeSymbols>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="nanoFramework.CoreLibrary" Version="2.0.0-preview.125" />
+    <PackageReference Include="Nerdbank.GitVersioning" Version="3.10.94" PrivateAssets="all" />
+    <ProjectReference Include="..\TestFramework\nanoFramework.TestFramework.csproj" />
+    <ProjectReference Include="..\TestAdapter\nanoFramework.TestAdapter.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="docs\" Visible="false" />
+    <None Include="..\..\assets\readme.txt" Pack="true" PackagePath="assets\" Visible="false" />
+    <None Include="..\..\LICENSE.md" Pack="true" PackagePath="" Visible="false" />
+    <None Include="..\..\assets\nf-logo.png" Pack="true" PackagePath="images\" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="_NanoTestSdkPackageContent" BeforeTargets="_GetPackageFiles;GenerateNuspec">
+    <PropertyGroup>
+      <_AdapterOutput>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', 'TestAdapter', 'bin', '$(Configuration)', 'net10.0'))</_AdapterOutput>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_NanoLibFile Include="$(OutDir)nanoFramework.Test.Launcher.*" />
+      <_NanoAdapterFile Include="$(_AdapterOutput)**" Exclude="$(_AdapterOutput)**\*.pdb;$(_AdapterOutput)**\Mono.Cecil.Mdb.dll;$(_AdapterOutput)**\Mono.Cecil.Rocks.dll" />
+
+      <_PackageFiles Include="@(_NanoLibFile)" PackagePath="lib\netnano1.0\" BuildAction="None" />
+      <_PackageFiles Include="@(_NanoAdapterFile)" PackagePath="build\adapter\" BuildAction="None" />
+      <_PackageFiles Include="..\Test.Sdk\nanoFramework.Test.Sdk.props;..\Test.Sdk\nanoFramework.Test.Sdk.targets;..\Test.Sdk\default.runsettings" PackagePath="build\" BuildAction="None" />
+    </ItemGroup>
+  </Target>
+
+</Project>

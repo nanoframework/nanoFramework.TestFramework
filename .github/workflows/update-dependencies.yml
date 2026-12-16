@@ -18,7 +18,8 @@ jobs:
     uses: nanoframework/nf-tools/.github/workflows/update-dependencies.yml@main
     secrets: inherit
     with:
-      solutionsToCheck: 'nanoFramework.TestFramework.sln'
-      exclusionList: 'NFUnit Test Demo,NFUnit Test DemoByReference'
+      solutionsToCheck: |
+        nanoFramework.TestFramework.slnx
+        poc/NFUnitTest/NFUnitTest.slnx
       previewPackages: ${{ github.event.client_payload.usePreview || 'false' }}
       branchToPr: ${{ github.event.client_payload.usePreview ? 'develop' : 'main' }}

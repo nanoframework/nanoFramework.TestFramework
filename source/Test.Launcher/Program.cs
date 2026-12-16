@@ -1,15 +1,16 @@
-// Licensed to the .NET Foundation under one or more agreements.
+﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System;
 using System.Reflection;
+using nanoFramework.TestFramework;
 
-namespace nanoFramework.TestFramework
+namespace nanoFramework.Test.Launcher
 {
     /// <summary>
     /// This class is a unit test launcher for nanoFramework
     /// </summary>
-    public class UnitTestLauncher
+    public class Launcher
     {
         /// <summary>
         /// Main function
@@ -20,29 +21,28 @@ namespace nanoFramework.TestFramework
 
             Type[] allTypes = test.GetTypes();
 
-            foreach (var type in allTypes)
+            foreach (Type type in allTypes)
             {
                 if (!Helper.IsTestClassCandidate(type))
                 {
                     continue;
                 }
 
-                var typeAttribs = type.GetCustomAttributes(true);
+                object[] typeAttribs = type.GetCustomAttributes(true);
 
-                foreach (var typeAttrib in typeAttribs)
+                foreach (object typeAttrib in typeAttribs)
                 {
                     if (typeof(TestClassAttribute) != typeAttrib.GetType())
                     {
                         continue;
                     }
 
-                    var methods = type.GetMethods();
+                    MethodInfo[] methods = type.GetMethods();
 
-                    // one instance per test class, created when the first instance method has to run
                     object instance = null;
 
                     // First we look at Setup
-                    var continueTests = RunTest(type, methods, typeof(SetupAttribute), ref instance);
+                    bool continueTests = RunTest(type, methods, typeof(SetupAttribute), ref instance);
 
                     if (continueTests)
                     {
@@ -67,20 +67,30 @@ namespace nanoFramework.TestFramework
             long totalTicks;
             bool isSetupMethod = attribToRun == typeof(SetupAttribute);
 
-            foreach (var method in methods)
+            foreach (MethodInfo method in methods)
             {
-                var attribs = method.GetCustomAttributes(true);
+                object[] attribs = method.GetCustomAttributes(true);
                 attribs = Helper.RemoveTestMethodIfDataRowExists(attribs);
+
+                int testIndex = -1;
 
                 for (int i = 0; i < attribs.Length; i++)
                 {
-                    var attrib = attribs[i];
-                    var methodName = $"{method.DeclaringType.FullName}.{method.Name}.{i}";
+                    object attrib = attribs[i];
+
+                    if (!IsTestAttribute(attrib))
+                    {
+                        continue;
+                    }
+
+                    testIndex++;
 
                     if (attribToRun != attrib.GetType())
                     {
                         continue;
                     }
+
+                    string methodName = $"{type.FullName}.{method.Name}.{testIndex}";
 
                     try
                     {
@@ -132,6 +142,16 @@ namespace nanoFramework.TestFramework
             }
 
             return true;
+        }
+
+        private static bool IsTestAttribute(object attribute)
+        {
+            Type attributeType = attribute.GetType();
+
+            return attributeType == typeof(SetupAttribute)
+                || attributeType == typeof(TestMethodAttribute)
+                || attributeType == typeof(CleanupAttribute)
+                || attributeType == typeof(DataRowAttribute);
         }
 
         private static object CreateInstance(Type type)

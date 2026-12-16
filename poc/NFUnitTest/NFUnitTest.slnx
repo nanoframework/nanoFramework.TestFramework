@@ -1,0 +1,11 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="../../source/Test.Launcher/nanoFramework.Test.Launcher.csproj" />
+  <Project Path="../../source/TestAdapter/nanoFramework.TestAdapter.csproj" />
+  <Project Path="../../source/TestFramework/nanoFramework.TestFramework.csproj" />
+  <Project Path="NFUnitTest.csproj" />
+</Solution>

@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/nf-debugger/">
+    <Project Path="nf-debugger/nanoFramework.Tools.DebugLibrary.Net/nanoFramework.Tools.DebugLibrary.Net.csproj">
+      <Build Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="NuGet.Config" />
+    <File Path="source/TestAdapter/README.md" />
+    <File Path="version.json" />
+  </Folder>
+  <Project Path="poc/NFUnitTest/NFUnitTest.csproj" />
+  <Project Path="source/Test.Launcher/nanoFramework.Test.Launcher.csproj" />
+  <Project Path="source/TestAdapter/nanoFramework.TestAdapter.csproj" />
+  <Project Path="source/TestFramework/nanoFramework.TestFramework.csproj" />
+  <Project Path="source/TestFrameworkShared/TestFrameworkShared.shproj" />
+</Solution>

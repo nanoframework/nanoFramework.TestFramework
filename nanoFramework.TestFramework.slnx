@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="NuGet.Config" />
+    <File Path="version.json" />
+  </Folder>
+  <Project Path="source/Test.Launcher/nanoFramework.Test.Launcher.csproj" />
+  <Project Path="source/TestAdapter/nanoFramework.TestAdapter.csproj" />
+  <Project Path="source/TestFramework/nanoFramework.TestFramework.csproj" />
+  <Project Path="source/TestFrameworkShared/TestFrameworkShared.shproj" />
+</Solution>

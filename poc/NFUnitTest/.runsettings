@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+   <!-- Configurations that affect the Test Framework -->
+   <RunConfiguration>
+       <MaxCpuCount>1</MaxCpuCount>
+       <ResultsDirectory>.\TestResults</ResultsDirectory><!-- Path relative to solution directory -->
+       <TestSessionTimeout>120000</TestSessionTimeout><!-- Milliseconds -->
+       <TargetFrameworkVersion>net10.0</TargetFrameworkVersion>
+       <TreatNoTestsAsError>true</TreatNoTestsAsError>
+   </RunConfiguration>
+   <nanoFrameworkAdapter>
+       <Logging>Debug</Logging>
+       <IsRealHardware>False</IsRealHardware>
+       <RunnerExtraArguments></RunnerExtraArguments><!--Specify extra arguments to pass to the test runner. -->
+       <UsePreviewClr>True</UsePreviewClr><!--Set to true to use the preview version of the nanoCLR. -->
+       <UsePreviewNanoClr>True</UsePreviewNanoClr><!--Set to true to install the latest nanoclr tool including preview versions. -->
+   </nanoFrameworkAdapter>
+</RunSettings>

@@ -5,7 +5,7 @@ using System.Xml;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Adapter;
 
-namespace nanoFramework.TestPlatform.TestAdapter
+namespace nanoFramework.TestAdapter
 {
     /// <summary>
     /// Setting Provider class
