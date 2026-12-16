@@ -7,6 +7,7 @@
 
   <PropertyGroup>
     <RootNamespace>NFUnitTest</RootNamespace>
+    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
   </PropertyGroup>
 
   <ItemGroup>

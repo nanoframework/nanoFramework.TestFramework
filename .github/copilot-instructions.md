@@ -66,6 +66,7 @@ By default the tests run on the nanoCLR emulator, no hardware is needed. Never r
 - The adapter keeps `LangVersion` 8.0 (the existing setting), so no module initializers and other newer syntax: hook initialization to static constructors.
 - Keep comments out of the code unless they say what the code does. Reasoning and findings go in this file.
 - A new feature needs tests: add them to `poc/NFUnitTest`.
+- The launch profiles of the adapter run the PoC output, which has a copy of the adapter. So `nanoFramework.TestAdapter.slnx` includes the PoC, and the PoC has `DisableFastUpToDateCheck`: Visual Studio would otherwise skip it when only the adapter changed, leaving the old copy.
 
 ## Why it is built this way
 

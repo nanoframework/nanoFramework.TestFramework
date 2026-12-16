@@ -9,5 +9,9 @@
     <File Path="source/TestAdapter/README.md" />
     <File Path="version.json" />
   </Folder>
+  <Project Path="poc/NFUnitTest/NFUnitTest.csproj" />
+  <Project Path="source/Test.Launcher/nanoFramework.Test.Launcher.csproj" />
   <Project Path="source/TestAdapter/nanoFramework.TestAdapter.csproj" />
+  <Project Path="source/TestFramework/nanoFramework.TestFramework.csproj" />
+  <Project Path="source/TestFrameworkShared/TestFrameworkShared.shproj" />
 </Solution>
