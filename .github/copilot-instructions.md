@@ -166,7 +166,7 @@ A stage without `dependsOn: []` would depend on the previous one, so every indep
 
 ## README and package texts
 
-`README.md` and `assets/readme.txt` follow the nanoFramework v2 pattern (https://github.com/nanoframework/.github, `repo templates`). The footer of the README is managed centrally and is not edited here. Open placeholders: `{{SonarProject}}` in the Quality Gate badges (no SonarCloud key known) and `{{DevPipeline}}`, `{{DevDefId}}` in the Preview build badges (only the main pipeline, definition 67, is known). Repo-only material (build, tests, folders) is not in the README, it is in this file; the template says not to add a `CONTRIBUTING.md`.
+`README.md` and `assets/readme.txt` follow the nanoFramework v2 pattern (https://github.com/nanoframework/.github, `repo templates`). The footer of the README is managed centrally and is not edited here. The Quality Gate and Reliability badges are removed because this repo has no SonarCloud project. Open placeholders: `{{DevPipeline}}`, `{{DevDefId}}` in the Preview build badges (only the main pipeline, definition 67, is known). Repo-only material (build, tests, folders) is not in the README, it is in this file; the template says not to add a `CONTRIBUTING.md`.
 
 ## Other rules for this repo
 
