@@ -32,6 +32,8 @@ A test project is an SDK-style nanoFramework project. Add the package and you're
 </Project>
 ```
 
+> **Migrating from a `.nfproj` test project?** Before version 4 a single `nanoFramework.TestFramework` package carried the attributes, the launcher and the adapter, and the project had two `<Reference>` entries (`nanoFramework.TestFramework.dll` and `nanoFramework.UnitTestLauncher.exe`). Now the project is SDK-style and has just the `nanoFramework.Test.Sdk` package reference, which brings `nanoFramework.TestFramework` along. Referencing only `nanoFramework.TestFramework` gives the `Assert` classes but no launcher, adapter or build integration.
+
 ```csharp
 using nanoFramework.TestFramework;
 

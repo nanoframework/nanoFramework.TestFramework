@@ -308,10 +308,21 @@ stages:
         targetPath: '$(Pipeline.Workspace)/packages'
         artifact: deployables
 
+    - pwsh: |
+        $expected = @('nanoFramework.TestFramework', 'nanoFramework.Test.Sdk')
+        $found = Get-ChildItem "$(Pipeline.Workspace)/packages/*.nupkg" | ForEach-Object Name
+        Write-Host "Packages found: $($found -join ', ')"
+        foreach ($id in $expected) {
+          if (-not ($found | Where-Object { $_ -like "$id.[0-9]*" })) {
+            Write-Host "##vso[task.logissue type=error]Package $id is missing from the packages artifact."
+            exit 1
+          }
+        }
+      displayName: Check that both packages are present
+
     # push NuGet packages to NuGet
     - task: NuGetCommand@2
       condition: succeeded()
-      continueOnError: true
       displayName: Push NuGet packages to NuGet
       inputs:
         command: push
