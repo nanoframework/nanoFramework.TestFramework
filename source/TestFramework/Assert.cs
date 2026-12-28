@@ -22,15 +22,22 @@ namespace nanoFramework.TestFramework
         /// <param name="notExpected">The first object to compare. This is the value the test expects not to match actual.</param>
         /// <param name="actual">The second object to compare. This is the value produced by the code under test.</param>
         /// <param name="message">The message to include in the exception when <paramref name="actual"/> is the same as <paramref name="notExpected"/>. The message is shown in test results.</param>
+        /// <param name="notExpectedExpression">Filled in by the compiler.</param>
+        /// <param name="actualExpression">Filled in by the compiler.</param>
         /// <exception cref="AssertFailedException">Thrown if <paramref name="notExpected"/> refers to the same object as <paramref name="actual"/>.</exception>
-        public static void AreNotSame(object notExpected, object actual, [CallerArgumentExpression(nameof(actual))] string message = "")
+        public static void AreNotSame(
+            object notExpected,
+            object actual,
+            string message = "",
+            [CallerArgumentExpression(nameof(notExpected))] string notExpectedExpression = "",
+            [CallerArgumentExpression(nameof(actual))] string actualExpression = "")
         {
             if (!ReferenceEquals(notExpected, actual))
             {
                 return;
             }
 
-            HandleFail("Assert.AreNotSame", ReplaceNulls(message));
+            HandleFail("Assert.AreNotSame", BuildUserMessage(message, "notExpected", notExpectedExpression, "actual", actualExpression));
         }
 
         /// <summary>
@@ -39,8 +46,15 @@ namespace nanoFramework.TestFramework
         /// <param name="expected">The first object to compare. This is the value the test expects.</param>
         /// <param name="actual">The second object to compare. This is the value produced by the code under test.</param>
         /// <param name="message">The message to include in the exception when <paramref name="actual"/> is not the same as <paramref name="expected"/>. The message is shown in test results.</param>
+        /// <param name="expectedExpression">Filled in by the compiler.</param>
+        /// <param name="actualExpression">Filled in by the compiler.</param>
         /// <exception cref="AssertFailedException">Thrown if <paramref name="expected"/> does not refer to the same object as <paramref name="actual"/>.</exception>
-        public static void AreSame(object expected, object actual, [CallerArgumentExpression(nameof(actual))] string message = "")
+        public static void AreSame(
+            object expected,
+            object actual,
+            string message = "",
+            [CallerArgumentExpression(nameof(expected))] string expectedExpression = "",
+            [CallerArgumentExpression(nameof(actual))] string actualExpression = "")
         {
             if (ReferenceEquals(expected, actual))
             {
@@ -49,11 +63,11 @@ namespace nanoFramework.TestFramework
 
             if (expected is ValueType || actual is ValueType)
             {
-                HandleFail("Assert.AreSame", $"Do not pass value types to AreSame(). Values converted to Object will never be the same. Consider using AreEqual(). {ReplaceNulls(message)}");
+                HandleFail("Assert.AreSame", $"Do not pass value types to AreSame(). Values converted to Object will never be the same. Consider using AreEqual(). {BuildUserMessage(message, "expected", expectedExpression, "actual", actualExpression)}");
 
             }
 
-            HandleFail("Assert.AreSame", ReplaceNulls(message));
+            HandleFail("Assert.AreSame", BuildUserMessage(message, "expected", expectedExpression, "actual", actualExpression));
         }
 
         /// <summary>
@@ -62,38 +76,23 @@ namespace nanoFramework.TestFramework
         /// <param name="expected">The string that is expected to be found on the <paramref name="value"/> string.</param>
         /// <param name="value">The string to check for the <paramref name="expected"/> string.</param>
         /// <param name="message">The message to include in the exception when the <paramref name="expected"/> string is not contained in the <paramref name="value"/> string. The message is shown in test results.</param>
+        /// <param name="valueExpression">Filled in by the compiler.</param>
         /// <exception cref="AssertFailedException">Thrown if the <paramref name="value"/> string contains the <paramref name="expected"/> string.</exception>
-        public static void Contains(string expected, string value, [CallerArgumentExpression(nameof(value))] string message = "")
+        public static void Contains(
+            string expected,
+            string value,
+            string message = "",
+            [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
-            EnsureParameterIsNotNull(expected, "Assert.Contains");
-            EnsureParameterIsNotNull(value, "Assert.Contains");
+            EnsureParameterIsNotNull(expected, "Assert.Contains", message, "value", valueExpression);
+            EnsureParameterIsNotNull(value, "Assert.Contains", message, "value", valueExpression);
 
             if (ContainsOrdinal(value, expected))
             {
                 return;
             }
 
-            HandleFail("Assert.Contains", $"'{value}' does not contain '{expected}'. {ReplaceNulls(message)}");
-        }
-
-        /// <summary>
-        /// Tests whether a string doesn't contain another string.
-        /// </summary>
-        /// <param name="notExpected">The string that is not expected to be found on the <paramref name="value"/> string.</param>
-        /// <param name="value">The string to check for the <paramref name="notExpected"/> string.</param>
-        /// <param name="message">The message to include in the exception when the <paramref name="notExpected"/> string is contained in the <paramref name="value"/> string. The message is shown in test results.</param>
-        /// <exception cref="AssertFailedException">Thrown if the <paramref name="value"/> string does not contain the <paramref name="notExpected"/> string.</exception>
-        public static void DoesNotContains(string notExpected, string value, [CallerArgumentExpression(nameof(value))] string message = "")
-        {
-            EnsureParameterIsNotNull(notExpected, "Assert.DoesNotContains");
-            EnsureParameterIsNotNull(value, "Assert.DoesNotContains");
-
-            if (!ContainsOrdinal(value, notExpected))
-            {
-                return;
-            }
-
-            HandleFail("Assert.DoesNotContains", $"'{value}' should not contain '{notExpected}'. {ReplaceNulls(message)}");
+            HandleFail("Assert.Contains", $"'{value}' does not contain '{expected}'. {BuildUserMessage(message, "value", valueExpression)}");
         }
 
         /// <summary>
@@ -102,28 +101,39 @@ namespace nanoFramework.TestFramework
         /// <param name="expected">The string that is expected to be found at the end of the <paramref name="value"/> string.</param>
         /// <param name="value">The string to check for the <paramref name="expected"/> string.</param>
         /// <param name="message">The message to include in the exception when the <paramref name="expected"/> string is not found at the end of the <paramref name="value"/> string. The message is shown in test results.</param>
+        /// <param name="valueExpression">Filled in by the compiler.</param>
         /// <exception cref="AssertFailedException">Thrown if the <paramref name="value"/> string does not end with the <paramref name="expected"/> string.</exception>
-        public static void EndsWith(string expected, string value, [CallerArgumentExpression(nameof(value))] string message = "")
+        public static void EndsWith(
+            string expected,
+            string value,
+            string message = "",
+            [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
-            EnsureParameterIsNotNull(expected, "Assert.EndsWith");
-            EnsureParameterIsNotNull(value, "Assert.EndsWith");
+            EnsureParameterIsNotNull(expected, "Assert.EndsWith", message, "value", valueExpression);
+            EnsureParameterIsNotNull(value, "Assert.EndsWith", message, "value", valueExpression);
 
             if (EndsWithOrdinal(value, expected))
             {
                 return;
             }
 
-            HandleFail("Assert.EndsWith", $"'{value}' does not end with '{expected}'. {ReplaceNulls(message)}");
+            HandleFail("Assert.EndsWith", $"'{value}' does not end with '{expected}'. {BuildUserMessage(message, "value", valueExpression)}");
         }
 
-        internal static void EnsureParameterIsNotNull(object value, string assertion, [CallerArgumentExpression(nameof(value))] string parameter = null)
+        internal static void EnsureParameterIsNotNull(
+            object value,
+            string assertion,
+            string message = "",
+            string expressionName = null,
+            string expression = null,
+            [CallerArgumentExpression(nameof(value))] string parameter = null)
         {
             if (value is not null)
             {
                 return;
             }
 
-            HandleFail(assertion, $"The parameter '{parameter}' is invalid. The value cannot be null.");
+            HandleFail(assertion, $"The parameter '{parameter}' is invalid. The value cannot be null. {BuildUserMessage(message, expressionName, expression)}");
         }
 
         /// <summary>
@@ -131,12 +141,13 @@ namespace nanoFramework.TestFramework
         /// </summary>
         /// <param name="condition">The condition the test expects to be false.</param>
         /// <param name="message">The message to include in the exception when condition is true. The message is shown in test results.</param>
+        /// <param name="conditionExpression">Filled in by the compiler.</param>
         /// <exception cref="AssertFailedException">Thrown if condition is <see langword="true"/>.</exception>
-        public static void IsFalse(bool condition, [CallerArgumentExpression(nameof(condition))] string message = "")
+        public static void IsFalse(bool condition, string message = "", [CallerArgumentExpression(nameof(condition))] string conditionExpression = "")
         {
             if (condition)
             {
-                HandleFail("Assert.IsFalse", message);
+                HandleFail("Assert.IsFalse", BuildUserMessage(message, "condition", conditionExpression));
             }
         }
 
@@ -146,10 +157,11 @@ namespace nanoFramework.TestFramework
         /// <param name="expected">The expected type of value.</param>
         /// <param name="value">The object the test expects to be of the specified type.</param>
         /// <param name="message">The message to include in the exception when value is not an instance of expected. The message is shown in test results.</param>
+        /// <param name="valueExpression">Filled in by the compiler.</param>
         /// <exception cref="AssertFailedException">Thrown if <paramref name="value"/> is <see langword="null"/> or <paramref name="expected"/> is not in the inheritance hierarchy of <paramref name="value"/>.</exception>
-        public static void IsInstanceOfType(object value, Type expected, [CallerArgumentExpression(nameof(value))] string message = "")
+        public static void IsInstanceOfType(object value, Type expected, string message = "", [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
-            EnsureParameterIsNotNull(expected, "Assert.IsInstanceOfType");
+            EnsureParameterIsNotNull(expected, "Assert.IsInstanceOfType", message, "value", valueExpression);
 
             if (value is not null && IsInstanceOfType(value.GetType(), expected))
             {
@@ -161,7 +173,7 @@ namespace nanoFramework.TestFramework
             var actual = value is null ? null : value.GetType();
 #pragma warning restore IDE0031
 
-            HandleFail("Assert.IsInstanceOfType", $"Expected type:<{expected}>. Actual type:<{ReplaceNulls(actual)}>. {ReplaceNulls(message)}");
+            HandleFail("Assert.IsInstanceOfType", $"Expected type:<{expected}>. Actual type:<{ReplaceNulls(actual)}>. {BuildUserMessage(message, "value", valueExpression)}");
         }
 
         /// <summary>
@@ -170,17 +182,18 @@ namespace nanoFramework.TestFramework
         /// <param name="value">The object the test expects not to be of the specified type.</param>
         /// <param name="notExpected">The type that value should not be.</param>
         /// <param name="message">The message to include in the exception when value is an instance of notExpected. The message is shown in test results.</param>
+        /// <param name="valueExpression">Filled in by the compiler.</param>
         /// <exception cref="AssertFailedException">Thrown if <paramref name="value"/> is not <see langword="null"/> and <paramref name="notExpected"/> is in the inheritance hierarchy of <paramref name="value"/>.</exception>
-        public static void IsNotInstanceOfType(object value, Type notExpected, [CallerArgumentExpression(nameof(value))] string message = "")
+        public static void IsNotInstanceOfType(object value, Type notExpected, string message = "", [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
-            EnsureParameterIsNotNull(notExpected, "Assert.IsNotInstanceOfType");
+            EnsureParameterIsNotNull(notExpected, "Assert.IsNotInstanceOfType", message, "value", valueExpression);
 
             if (value is null || !IsInstanceOfType(value.GetType(), notExpected))
             {
                 return;
             }
 
-            HandleFail("Assert.IsNotInstanceOfType", $"Wrong type:<{notExpected}>. Actual type:<{value.GetType()}>. {ReplaceNulls(message)}");
+            HandleFail("Assert.IsNotInstanceOfType", $"Wrong type:<{notExpected}>. Actual type:<{value.GetType()}>. {BuildUserMessage(message, "value", valueExpression)}");
         }
 
         /// <summary>
@@ -188,15 +201,16 @@ namespace nanoFramework.TestFramework
         /// </summary>
         /// <param name="value">The object the test expects not to be null.</param>
         /// <param name="message">The message to include in the exception when value is null. The message is shown in test results.</param>
+        /// <param name="valueExpression">Filled in by the compiler.</param>
         /// <exception cref="AssertFailedException">Thrown if value is null.</exception>
-        public static void IsNotNull([NotNull] object value, [CallerArgumentExpression(nameof(value))] string message = "")
+        public static void IsNotNull([NotNull] object value, string message = "", [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
             if (value is not null)
             {
                 return;
             }
 
-            HandleFail("Assert.IsNotNull", message);
+            HandleFail("Assert.IsNotNull", BuildUserMessage(message, "value", valueExpression));
         }
 
         /// <summary>
@@ -204,15 +218,16 @@ namespace nanoFramework.TestFramework
         /// </summary>
         /// <param name="value">The object the test expects to be null.</param>
         /// <param name="message">The message to include in the exception when value is not null. The message is shown in test results.</param>
+        /// <param name="valueExpression">Filled in by the compiler.</param>
         /// <exception cref="AssertFailedException">Thrown if value is not null.</exception>
-        public static void IsNull(object value, [CallerArgumentExpression(nameof(value))] string message = "")
+        public static void IsNull(object value, string message = "", [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
             if (value is null)
             {
                 return;
             }
 
-            HandleFail("Assert.IsNull", message);
+            HandleFail("Assert.IsNull", BuildUserMessage(message, "value", valueExpression));
         }
 
         /// <summary>
@@ -220,12 +235,13 @@ namespace nanoFramework.TestFramework
         /// </summary>
         /// <param name="condition">The condition the test expects to be true.</param>
         /// <param name="message">The message to include in the exception when condition is false. The message is shown in test results.</param>
+        /// <param name="conditionExpression">Filled in by the compiler.</param>
         /// <exception cref="AssertFailedException">Thrown if condition is <see langword="false"/>.</exception>
-        public static void IsTrue(bool condition, [CallerArgumentExpression(nameof(condition))] string message = "")
+        public static void IsTrue(bool condition, string message = "", [CallerArgumentExpression(nameof(condition))] string conditionExpression = "")
         {
             if (!condition)
             {
-                HandleFail("Assert.IsTrue", message);
+                HandleFail("Assert.IsTrue", BuildUserMessage(message, "condition", conditionExpression));
             }
         }
 
@@ -246,50 +262,19 @@ namespace nanoFramework.TestFramework
         /// <param name="expected">The string that is expected to be found at the beginning of the <paramref name="value"/> string.</param>
         /// <param name="value">The string to check for the <paramref name="expected"/> string.</param>
         /// <param name="message">The message to include in the exception when the <paramref name="expected"/> string is not found at the beginning of the <paramref name="value"/> string. The message is shown in test results.</param>
+        /// <param name="valueExpression">Filled in by the compiler.</param>
         /// <exception cref="AssertFailedException">Thrown if the <paramref name="value"/> string does not start with the <paramref name="expected"/> string.</exception>
-        public static void StartsWith(string expected, string value, [CallerArgumentExpression(nameof(value))] string message = "")
+        public static void StartsWith(string expected, string value, string message = "", [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
-            EnsureParameterIsNotNull(expected, "Assert.StartsWith");
-            EnsureParameterIsNotNull(value, "Assert.StartsWith");
+            EnsureParameterIsNotNull(expected, "Assert.StartsWith", message, "value", valueExpression);
+            EnsureParameterIsNotNull(value, "Assert.StartsWith", message, "value", valueExpression);
 
             if (StartsWithOrdinal(value, expected))
             {
                 return;
             }
 
-            HandleFail("Assert.StartsWith", $"'{value}' does not start with '{expected}'. {ReplaceNulls(message)}");
-        }
-
-        /// <summary>
-        /// Tests whether the code specified by delegate action throws exact given exception
-        /// of type <paramref name="exception"/> (and not of derived type) and throws <see cref="AssertFailedException"/> if code
-        /// does not throw exception or throws exception of type other than <paramref name="exception"/>.
-        /// </summary>
-        /// <param name="exception">Type of exception expected to be thrown.</param>
-        /// <param name="action">Delegate to code to be tested and which is expected to throw exception.</param>
-        /// <param name="message">The message to include in the exception when action does not throw exception of type <paramref name="exception"/>.</param>
-        /// <exception cref="AssertFailedException">Thrown if action does not throw exception of type <paramref name="exception"/>.</exception>
-        /// <exception cref="ArgumentNullException">Thrown if <paramref name="action"/> is <see langword="null"/>.</exception>
-        public static void ThrowsException(Type exception, Action action, [CallerArgumentExpression(nameof(action))] string message = "")
-        {
-            EnsureParameterIsNotNull(action, "Assert.ThrowsException");
-            EnsureParameterIsNotNull(exception, "Assert.ThrowsException");
-
-            try
-            {
-                action.Invoke();
-            }
-            catch (Exception ex)
-            {
-                if (exception == ex.GetType())
-                {
-                    return;
-                }
-
-                HandleFail("Assert.ThrowsException", $"Threw exception {ex.GetType().Name}, but exception {exception.Name} was expected. {ReplaceNulls(message)}\r\nException Message: {ex.Message}");
-            }
-
-            HandleFail("Assert.ThrowsException", $"No exception thrown. {exception.Name} exception was expected. {ReplaceNulls(message)}");
+            HandleFail("Assert.StartsWith", $"'{value}' does not start with '{expected}'. {BuildUserMessage(message, "value", valueExpression)}");
         }
 
         private static bool IsInstanceOfType(Type actual, Type expected)
@@ -428,6 +413,29 @@ namespace nanoFramework.TestFramework
             }
 
             throw new AssertFailedException($"{assertion} failed. {safeMessage}");
+        }
+
+        internal static string BuildUserMessage(string message, string firstName, string firstExpression, string secondName = null, string secondExpression = null)
+        {
+            string result = string.Empty;
+
+            if (!string.IsNullOrEmpty(firstExpression))
+            {
+                result = $"'{firstName}' expression: '{firstExpression}'";
+
+                if (!string.IsNullOrEmpty(secondExpression))
+                {
+                    result += $", '{secondName}' expression: '{secondExpression}'";
+                }
+
+                result += ". ";
+            }
+            else if (!string.IsNullOrEmpty(secondExpression))
+            {
+                result = $"'{secondName}' expression: '{secondExpression}'. ";
+            }
+
+            return result + (message is null ? string.Empty : ReplaceNulls(message));
         }
 
         internal static string ReplaceNulls(object input)
