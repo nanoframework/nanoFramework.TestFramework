@@ -23,7 +23,7 @@ namespace nanoFramework.Test.Launcher
 
             foreach (Type type in allTypes)
             {
-                if (!Helper.IsTestClassCandidate(type))
+                if (!Helper.IsTestClassCandidate(type) || type.IsGenericTypeDefinition)
                 {
                     continue;
                 }
@@ -69,6 +69,11 @@ namespace nanoFramework.Test.Launcher
 
             foreach (MethodInfo method in methods)
             {
+                if (method.IsGenericMethodDefinition)
+                {
+                    continue;
+                }
+
                 object[] attribs = method.GetCustomAttributes(true);
                 attribs = Helper.RemoveTestMethodIfDataRowExists(attribs);
 

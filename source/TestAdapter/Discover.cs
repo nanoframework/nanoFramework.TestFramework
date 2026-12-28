@@ -206,7 +206,7 @@ namespace nanoFramework.TestAdapter
 
         private static bool IsTestClass(TypeDefinition type)
         {
-            if (type.IsInterface || type.IsValueType)
+            if (type.IsInterface || type.IsValueType || type.HasGenericParameters)
             {
                 return false;
             }
@@ -260,7 +260,7 @@ namespace nanoFramework.TestAdapter
             {
                 foreach (MethodDefinition method in current.Methods)
                 {
-                    if (!method.IsPublic || method.IsConstructor)
+                    if (!method.IsPublic || method.IsConstructor || method.HasGenericParameters)
                     {
                         continue;
                     }

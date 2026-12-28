@@ -194,13 +194,13 @@ namespace NFUnitTest
             Assert.Contains(contains, endsWithContains);
             Assert.EndsWith(contains, endsWithContains);
             Assert.StartsWith(contains, startsWithContains);
-            Assert.DoesNotContains(contains, doesNotContain);
-            Assert.DoesNotContains(contains, empty);
+            Assert.DoesNotContain(contains, doesNotContain);
+            Assert.DoesNotContain(contains, empty);
 
             CatchAssertException(() => Assert.Contains(contains, doesNotContain));
             CatchAssertException(() => Assert.EndsWith(contains, doesNotContain));
             CatchAssertException(() => Assert.StartsWith(contains, doesNotContain));
-            CatchAssertException(() => Assert.DoesNotContains(contains, startsWithContains));
+            CatchAssertException(() => Assert.DoesNotContain(contains, startsWithContains));
         }
 
         [TestMethod]
@@ -208,8 +208,8 @@ namespace NFUnitTest
         {
             Console.WriteLine("Test will raise exception");
 
-            Assert.ThrowsException(typeof(Exception), ThrowsException);
-            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () =>
+            Assert.ThrowsExactly<Exception>(ThrowsException);
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
             {
                 Console.WriteLine("To see another way of doing this");
                 // This should throw an ArgumentException
@@ -218,7 +218,7 @@ namespace NFUnitTest
 
             try
             {
-                Assert.ThrowsException(typeof(Exception), () => { Console.WriteLine("Nothing will be thrown"); });
+                Assert.ThrowsExactly<Exception>(() => { Console.WriteLine("Nothing will be thrown"); });
             }
             catch (AssertFailedException)
             {
@@ -227,7 +227,7 @@ namespace NFUnitTest
 
             try
             {
-                Assert.ThrowsException(typeof(ArgumentNullException), ThrowsException);
+                Assert.ThrowsExactly<ArgumentNullException>(ThrowsException);
             }
             catch (AssertFailedException)
             {
@@ -248,7 +248,7 @@ namespace NFUnitTest
 
         private static void CatchAssertException(Action action)
         {
-            Assert.ThrowsException(typeof(AssertFailedException), action);
+            Assert.ThrowsExactly<AssertFailedException>(action);
         }
 
         public void Nothing()

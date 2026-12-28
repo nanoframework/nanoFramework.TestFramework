@@ -25,7 +25,7 @@ A test project is an SDK-style nanoFramework project. Add the package and you're
 <Project Sdk="nanoFramework.NET.Sdk/1.0.0-preview.34">
 
   <ItemGroup>
-    <PackageReference Include="nanoFramework.CoreLibrary" Version="2.0.0-preview.125" />
+    <PackageReference Include="nanoFramework.CoreLibrary" Version="2.0.0-preview.149" />
     <PackageReference Include="nanoFramework.Test.Sdk" Version="4.0.0-preview.*" />
   </ItemGroup>
 
@@ -104,6 +104,13 @@ For the detailed documentation of the framework, see the [Unit Test documentatio
 ## Differences from .NET
 
 The tests run on the nanoCLR (or a device), not on .NET. The project is a `netnano1.0` project, so only the APIs of .NET nanoFramework are available to the tests. The test adapter and the test host run on .NET 10.
+
+The `Assert`, `CollectionAssert` and `StringAssert` classes follow the MSTest API (names, generic overloads, `Throws<T>`, `message` plus the compiler-filled argument expressions), with these differences:
+
+- No regex asserts (`Matches`, `DoesNotMatch`).
+- No async asserts (`ThrowsAsync`) and no async test methods yet.
+- No `DynamicData`, `ExpectedException`, `TestInitialize`/`TestCleanup` and `TestContext`. Use `[Setup]` and `[Cleanup]`, which run once per test class.
+- `Assert.DoesNotContains`, `Assert.ThrowsException` and `CollectionAssert.Empty`/`NotEmpty` were removed. Use `DoesNotContain`, `Throws<T>`/`ThrowsExactly<T>` and `Assert.IsEmpty`/`IsNotEmpty`.
 
 [//]: # (BEGIN nf-footer: managed centrally, do not edit in this repo)
 ---
