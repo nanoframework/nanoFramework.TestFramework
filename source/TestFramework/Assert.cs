@@ -84,8 +84,8 @@ namespace nanoFramework.TestFramework
             string message = "",
             [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
-            EnsureParameterIsNotNull(expected, "Assert.Contains");
-            EnsureParameterIsNotNull(value, "Assert.Contains");
+            EnsureParameterIsNotNull(expected, "Assert.Contains", message, "value", valueExpression);
+            EnsureParameterIsNotNull(value, "Assert.Contains", message, "value", valueExpression);
 
             if (ContainsOrdinal(value, expected))
             {
@@ -109,8 +109,8 @@ namespace nanoFramework.TestFramework
             string message = "",
             [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
-            EnsureParameterIsNotNull(expected, "Assert.EndsWith");
-            EnsureParameterIsNotNull(value, "Assert.EndsWith");
+            EnsureParameterIsNotNull(expected, "Assert.EndsWith", message, "value", valueExpression);
+            EnsureParameterIsNotNull(value, "Assert.EndsWith", message, "value", valueExpression);
 
             if (EndsWithOrdinal(value, expected))
             {
@@ -123,6 +123,9 @@ namespace nanoFramework.TestFramework
         internal static void EnsureParameterIsNotNull(
             object value,
             string assertion,
+            string message = "",
+            string expressionName = null,
+            string expression = null,
             [CallerArgumentExpression(nameof(value))] string parameter = null)
         {
             if (value is not null)
@@ -130,7 +133,7 @@ namespace nanoFramework.TestFramework
                 return;
             }
 
-            HandleFail(assertion, $"The parameter '{parameter}' is invalid. The value cannot be null.");
+            HandleFail(assertion, $"The parameter '{parameter}' is invalid. The value cannot be null. {BuildUserMessage(message, expressionName, expression)}");
         }
 
         /// <summary>
@@ -158,7 +161,7 @@ namespace nanoFramework.TestFramework
         /// <exception cref="AssertFailedException">Thrown if <paramref name="value"/> is <see langword="null"/> or <paramref name="expected"/> is not in the inheritance hierarchy of <paramref name="value"/>.</exception>
         public static void IsInstanceOfType(object value, Type expected, string message = "", [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
-            EnsureParameterIsNotNull(expected, "Assert.IsInstanceOfType");
+            EnsureParameterIsNotNull(expected, "Assert.IsInstanceOfType", message, "value", valueExpression);
 
             if (value is not null && IsInstanceOfType(value.GetType(), expected))
             {
@@ -183,7 +186,7 @@ namespace nanoFramework.TestFramework
         /// <exception cref="AssertFailedException">Thrown if <paramref name="value"/> is not <see langword="null"/> and <paramref name="notExpected"/> is in the inheritance hierarchy of <paramref name="value"/>.</exception>
         public static void IsNotInstanceOfType(object value, Type notExpected, string message = "", [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
-            EnsureParameterIsNotNull(notExpected, "Assert.IsNotInstanceOfType");
+            EnsureParameterIsNotNull(notExpected, "Assert.IsNotInstanceOfType", message, "value", valueExpression);
 
             if (value is null || !IsInstanceOfType(value.GetType(), notExpected))
             {
@@ -263,8 +266,8 @@ namespace nanoFramework.TestFramework
         /// <exception cref="AssertFailedException">Thrown if the <paramref name="value"/> string does not start with the <paramref name="expected"/> string.</exception>
         public static void StartsWith(string expected, string value, string message = "", [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
-            EnsureParameterIsNotNull(expected, "Assert.StartsWith");
-            EnsureParameterIsNotNull(value, "Assert.StartsWith");
+            EnsureParameterIsNotNull(expected, "Assert.StartsWith", message, "value", valueExpression);
+            EnsureParameterIsNotNull(value, "Assert.StartsWith", message, "value", valueExpression);
 
             if (StartsWithOrdinal(value, expected))
             {

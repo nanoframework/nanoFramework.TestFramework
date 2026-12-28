@@ -120,5 +120,15 @@ namespace NFUnitTest
         {
             Assert.ThrowsExactly<AssertFailedException>(() => Assert.Throws<Exception>(null));
         }
+
+        [TestMethod]
+        public void NullArgumentKeepsMessageAndExpression()
+        {
+            int[] missing = null;
+
+            AssertionHelper.ExpectFailure(() => Assert.IsEmpty(missing, "custom text"), "custom text");
+            AssertionHelper.ExpectFailure(() => Assert.IsEmpty(missing, "custom text"), "'collection' expression: 'missing'");
+            AssertionHelper.ExpectFailure(() => StringAssert.Contains("abc", "x", "custom text"), "'value' expression: '\"abc\"'");
+        }
     }
 }

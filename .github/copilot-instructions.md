@@ -45,7 +45,7 @@ By default the tests run on the nanoCLR emulator, no hardware is needed. Never r
 
 ### What a good verification covers
 
-- The PoC with `dotnet test`, VS 18 `vstest.console.exe` and VS 2022 `vstest.console.exe`, Debug and Release. Expected: 67 results, 56 passed, 11 not executed (skipped), 0 failed.
+- The PoC with `dotnet test`, VS 18 `vstest.console.exe` and VS 2022 `vstest.console.exe`, Debug and Release. Expected: 68 results, 57 passed, 11 not executed (skipped), 0 failed.
 - A throwaway consumer project that references only the packed `nanoFramework.Test.Sdk`, with no `.runsettings`, with one in the project folder and with one at solution level.
 - `--filter` on a class, a method name, a no-match filter.
 - File and line of the discovered tests, in Debug (Windows PDB) and Release (portable PDB).

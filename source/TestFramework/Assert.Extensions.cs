@@ -119,8 +119,8 @@ namespace nanoFramework.TestFramework
             string message = "",
             [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
-            EnsureParameterIsNotNull(notExpected, "Assert.DoesNotContain");
-            EnsureParameterIsNotNull(value, "Assert.DoesNotContain");
+            EnsureParameterIsNotNull(notExpected, "Assert.DoesNotContain", message, "value", valueExpression);
+            EnsureParameterIsNotNull(value, "Assert.DoesNotContain", message, "value", valueExpression);
 
             if (ContainsOrdinal(value, notExpected))
             {
@@ -140,8 +140,8 @@ namespace nanoFramework.TestFramework
             string message = "",
             [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
-            EnsureParameterIsNotNull(notExpected, "Assert.DoesNotStartWith");
-            EnsureParameterIsNotNull(value, "Assert.DoesNotStartWith");
+            EnsureParameterIsNotNull(notExpected, "Assert.DoesNotStartWith", message, "value", valueExpression);
+            EnsureParameterIsNotNull(value, "Assert.DoesNotStartWith", message, "value", valueExpression);
 
             if (StartsWithOrdinal(value, notExpected))
             {
@@ -161,8 +161,8 @@ namespace nanoFramework.TestFramework
             string message = "",
             [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
-            EnsureParameterIsNotNull(notExpected, "Assert.DoesNotEndWith");
-            EnsureParameterIsNotNull(value, "Assert.DoesNotEndWith");
+            EnsureParameterIsNotNull(notExpected, "Assert.DoesNotEndWith", message, "value", valueExpression);
+            EnsureParameterIsNotNull(value, "Assert.DoesNotEndWith", message, "value", valueExpression);
 
             if (EndsWithOrdinal(value, notExpected))
             {
@@ -212,7 +212,7 @@ namespace nanoFramework.TestFramework
             string message = "",
             [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
-            EnsureParameterIsNotNull(expected, "Assert.IsExactInstanceOfType");
+            EnsureParameterIsNotNull(expected, "Assert.IsExactInstanceOfType", message, "value", valueExpression);
 
             if (value is not null && value.GetType() == expected)
             {
@@ -250,7 +250,7 @@ namespace nanoFramework.TestFramework
             string message = "",
             [CallerArgumentExpression(nameof(value))] string valueExpression = "")
         {
-            EnsureParameterIsNotNull(notExpected, "Assert.IsNotExactInstanceOfType");
+            EnsureParameterIsNotNull(notExpected, "Assert.IsNotExactInstanceOfType", message, "value", valueExpression);
 
             if (value is null || value.GetType() != notExpected)
             {
@@ -316,7 +316,7 @@ namespace nanoFramework.TestFramework
             string message = "",
             [CallerArgumentExpression(nameof(collection))] string collectionExpression = "")
         {
-            EnsureParameterIsNotNull(collection, "Assert.IsEmpty");
+            EnsureParameterIsNotNull(collection, "Assert.IsEmpty", message, "collection", collectionExpression);
 
             if (collection.Count != 0)
             {
@@ -334,7 +334,7 @@ namespace nanoFramework.TestFramework
             string message = "",
             [CallerArgumentExpression(nameof(collection))] string collectionExpression = "")
         {
-            EnsureParameterIsNotNull(collection, "Assert.IsNotEmpty");
+            EnsureParameterIsNotNull(collection, "Assert.IsNotEmpty", message, "collection", collectionExpression);
 
             if (collection.Count == 0)
             {
@@ -354,7 +354,7 @@ namespace nanoFramework.TestFramework
             string message = "",
             [CallerArgumentExpression(nameof(collection))] string collectionExpression = "")
         {
-            EnsureParameterIsNotNull(collection, "Assert.HasCount");
+            EnsureParameterIsNotNull(collection, "Assert.HasCount", message, "collection", collectionExpression);
 
             if (collection.Count != expected)
             {
@@ -375,7 +375,7 @@ namespace nanoFramework.TestFramework
             string message = "",
             [CallerArgumentExpression(nameof(collection))] string collectionExpression = "")
         {
-            EnsureParameterIsNotNull(collection, "Assert.Contains");
+            EnsureParameterIsNotNull(collection, "Assert.Contains", message, "collection", collectionExpression);
 
             if (!ContainsElement(expected, collection))
             {
@@ -396,7 +396,7 @@ namespace nanoFramework.TestFramework
             string message = "",
             [CallerArgumentExpression(nameof(collection))] string collectionExpression = "")
         {
-            EnsureParameterIsNotNull(collection, "Assert.DoesNotContain");
+            EnsureParameterIsNotNull(collection, "Assert.DoesNotContain", message, "collection", collectionExpression);
 
             if (ContainsElement(notExpected, collection))
             {
@@ -416,7 +416,7 @@ namespace nanoFramework.TestFramework
             string message = "",
             [CallerArgumentExpression(nameof(collection))] string collectionExpression = "")
         {
-            EnsureParameterIsNotNull(collection, "Assert.ContainsSingle");
+            EnsureParameterIsNotNull(collection, "Assert.ContainsSingle", message, "collection", collectionExpression);
 
             int count = 0;
             T single = default(T);
@@ -462,7 +462,7 @@ namespace nanoFramework.TestFramework
             string actionExpression)
             where T : Exception
         {
-            EnsureParameterIsNotNull(action, assertion);
+            EnsureParameterIsNotNull(action, assertion, message, "action", actionExpression);
 
             try
             {

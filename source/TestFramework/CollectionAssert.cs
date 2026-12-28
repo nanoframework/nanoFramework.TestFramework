@@ -88,8 +88,8 @@ namespace nanoFramework.TestFramework
         /// <exception cref="AssertFailedException">Thrown if a collection is null or the collections are not equivalent.</exception>
         public static void AreEquivalent(ICollection expected, ICollection actual, string message = "")
         {
-            Assert.EnsureParameterIsNotNull(expected, "CollectionAssert.AreEquivalent");
-            Assert.EnsureParameterIsNotNull(actual, "CollectionAssert.AreEquivalent");
+            Assert.EnsureParameterIsNotNull(expected, "CollectionAssert.AreEquivalent", message);
+            Assert.EnsureParameterIsNotNull(actual, "CollectionAssert.AreEquivalent", message);
 
             string reason;
 
@@ -108,8 +108,8 @@ namespace nanoFramework.TestFramework
         /// <exception cref="AssertFailedException">Thrown if a collection is null or the collections are equivalent.</exception>
         public static void AreNotEquivalent(ICollection notExpected, ICollection actual, string message = "")
         {
-            Assert.EnsureParameterIsNotNull(notExpected, "CollectionAssert.AreNotEquivalent");
-            Assert.EnsureParameterIsNotNull(actual, "CollectionAssert.AreNotEquivalent");
+            Assert.EnsureParameterIsNotNull(notExpected, "CollectionAssert.AreNotEquivalent", message);
+            Assert.EnsureParameterIsNotNull(actual, "CollectionAssert.AreNotEquivalent", message);
 
             string reason;
 
@@ -128,7 +128,7 @@ namespace nanoFramework.TestFramework
         /// <exception cref="AssertFailedException">Thrown if the collection is null or does not contain the element.</exception>
         public static void Contains(ICollection collection, object element, string message = "")
         {
-            Assert.EnsureParameterIsNotNull(collection, "CollectionAssert.Contains");
+            Assert.EnsureParameterIsNotNull(collection, "CollectionAssert.Contains", message);
 
             if (IndexOf(collection, element) < 0)
             {
@@ -145,7 +145,7 @@ namespace nanoFramework.TestFramework
         /// <exception cref="AssertFailedException">Thrown if the collection is null or contains the element.</exception>
         public static void DoesNotContain(ICollection collection, object element, string message = "")
         {
-            Assert.EnsureParameterIsNotNull(collection, "CollectionAssert.DoesNotContain");
+            Assert.EnsureParameterIsNotNull(collection, "CollectionAssert.DoesNotContain", message);
 
             if (IndexOf(collection, element) >= 0)
             {
@@ -161,7 +161,7 @@ namespace nanoFramework.TestFramework
         /// <exception cref="AssertFailedException">Thrown if the collection is null or contains a null element.</exception>
         public static void AllItemsAreNotNull(ICollection collection, string message = "")
         {
-            Assert.EnsureParameterIsNotNull(collection, "CollectionAssert.AllItemsAreNotNull");
+            Assert.EnsureParameterIsNotNull(collection, "CollectionAssert.AllItemsAreNotNull", message);
 
             int index = 0;
 
@@ -184,7 +184,7 @@ namespace nanoFramework.TestFramework
         /// <exception cref="AssertFailedException">Thrown if the collection is null or contains a duplicate element.</exception>
         public static void AllItemsAreUnique(ICollection collection, string message = "")
         {
-            Assert.EnsureParameterIsNotNull(collection, "CollectionAssert.AllItemsAreUnique");
+            Assert.EnsureParameterIsNotNull(collection, "CollectionAssert.AllItemsAreUnique", message);
 
             object[] items = ToArray(collection);
 
@@ -209,8 +209,8 @@ namespace nanoFramework.TestFramework
         /// <exception cref="AssertFailedException">Thrown if the collection or the type is null, or an element is not an instance of the type.</exception>
         public static void AllItemsAreInstancesOfType(ICollection collection, Type expectedType, string message = "")
         {
-            Assert.EnsureParameterIsNotNull(collection, "CollectionAssert.AllItemsAreInstancesOfType");
-            Assert.EnsureParameterIsNotNull(expectedType, "CollectionAssert.AllItemsAreInstancesOfType");
+            Assert.EnsureParameterIsNotNull(collection, "CollectionAssert.AllItemsAreInstancesOfType", message);
+            Assert.EnsureParameterIsNotNull(expectedType, "CollectionAssert.AllItemsAreInstancesOfType", message);
 
             int index = 0;
 
@@ -234,8 +234,8 @@ namespace nanoFramework.TestFramework
         /// <exception cref="AssertFailedException">Thrown if a collection is null or <paramref name="subset"/> is not a subset of <paramref name="superset"/>.</exception>
         public static void IsSubsetOf(ICollection subset, ICollection superset, string message = "")
         {
-            Assert.EnsureParameterIsNotNull(subset, "CollectionAssert.IsSubsetOf");
-            Assert.EnsureParameterIsNotNull(superset, "CollectionAssert.IsSubsetOf");
+            Assert.EnsureParameterIsNotNull(subset, "CollectionAssert.IsSubsetOf", message);
+            Assert.EnsureParameterIsNotNull(superset, "CollectionAssert.IsSubsetOf", message);
 
             if (!IsSubset(subset, superset))
             {
@@ -252,8 +252,8 @@ namespace nanoFramework.TestFramework
         /// <exception cref="AssertFailedException">Thrown if a collection is null or <paramref name="subset"/> is a subset of <paramref name="superset"/>.</exception>
         public static void IsNotSubsetOf(ICollection subset, ICollection superset, string message = "")
         {
-            Assert.EnsureParameterIsNotNull(subset, "CollectionAssert.IsNotSubsetOf");
-            Assert.EnsureParameterIsNotNull(superset, "CollectionAssert.IsNotSubsetOf");
+            Assert.EnsureParameterIsNotNull(subset, "CollectionAssert.IsNotSubsetOf", message);
+            Assert.EnsureParameterIsNotNull(superset, "CollectionAssert.IsNotSubsetOf", message);
 
             if (IsSubset(subset, superset))
             {
