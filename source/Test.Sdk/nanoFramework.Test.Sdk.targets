@@ -30,9 +30,9 @@
   </Target>
 
   <PropertyGroup>
-    <_NanoSdkRoot>$(NetCoreRoot)</_NanoSdkRoot>
-    <_NanoSdkRoot Condition="'$(_NanoSdkRoot)' == '' and '$(DOTNET_HOST_PATH)' != ''">$([System.IO.Path]::GetDirectoryName('$(DOTNET_HOST_PATH)'))</_NanoSdkRoot>
-    <NanoTestHostDirectory Condition="'$(NanoTestHostDirectory)' == ''">$([MSBuild]::NormalizeDirectory('$(_NanoSdkRoot)', 'sdk', '$(NETCoreSdkVersion)'))</NanoTestHostDirectory>
+    <_NanoTestDotNetRoot>$(NetCoreRoot)</_NanoTestDotNetRoot>
+    <_NanoTestDotNetRoot Condition="'$(_NanoTestDotNetRoot)' == '' and '$(DOTNET_HOST_PATH)' != ''">$([System.IO.Path]::GetDirectoryName('$(DOTNET_HOST_PATH)'))</_NanoTestDotNetRoot>
+    <NanoTestHostDirectory Condition="'$(NanoTestHostDirectory)' == ''">$([MSBuild]::NormalizeDirectory('$(_NanoTestDotNetRoot)', 'sdk', '$(NETCoreSdkVersion)'))</NanoTestHostDirectory>
     <_NanoTestHostDirectory>$([MSBuild]::NormalizeDirectory('$(NanoTestHostDirectory)'))</_NanoTestHostDirectory>
     <NanoTestHostAssemblies Condition="'$(NanoTestHostAssemblies)' == ''">testhost.dll;Microsoft.TestPlatform.CommunicationUtilities.dll;Microsoft.TestPlatform.CoreUtilities.dll;Microsoft.TestPlatform.CrossPlatEngine.dll;Microsoft.TestPlatform.PlatformAbstractions.dll;Microsoft.TestPlatform.Utilities.dll;Microsoft.VisualStudio.TestPlatform.Common.dll;Microsoft.VisualStudio.TestPlatform.ObjectModel.dll;Newtonsoft.Json.dll</NanoTestHostAssemblies>
   </PropertyGroup>
